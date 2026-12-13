@@ -14,6 +14,7 @@ public class DictationOrchestratorTests
     private readonly Mock<ITextInsertionService> _textInsertion = new();
     private readonly Mock<ITrayService> _tray = new();
     private readonly Mock<IFloatingRecordUi> _floating = new();
+    private readonly Mock<ILivePreviewUi> _livePreview = new();
     private readonly Mock<ISettingsService> _settings = new();
     private readonly Mock<ITranscriptionService> _transcription = new();
     private readonly Mock<IPostProcessingService> _postProcessing = new();
@@ -43,6 +44,7 @@ public class DictationOrchestratorTests
             _textInsertion.Object,
             _tray.Object,
             _floating.Object,
+            _livePreview.Object,
             Mock.Of<ILogger<DictationOrchestrator>>());
     }
 
@@ -241,5 +243,50 @@ public class DictationOrchestratorTests
         blockTranscription.SetResult("");
         await pipelineTask;
         Assert.Equal(RecordingState.Idle, sut.State);
+    }
+
+    private static readonly AppSettings LiveSettings = new() { LiveDictation = true, WhisperUseGpu = true };
+
+    [Fact]
+    public async Task Live_ShowsPreviewOnStart_AndClosesAfterInsertion()
+    {
+        _recording.Setup(r => r.StopRecording()).Returns(@"C:\nonexistent\rec.wav");
+        _transcription.Setup(t => t.TranscribeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("hallo welt");
+        _postProcessing.Setup(p => p.ProcessAsync("hallo welt", DictationMode.Correct, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ClaudeProcessResult("Hallo Welt.", false));
+        var sut = CreateSut(LiveSettings);
+
+        await sut.ToggleRecordingAsync(123);
+        _livePreview.Verify(l => l.Show((nint)123), Times.Once);
+        await sut.ToggleRecordingAsync(123);
+
+        _livePreview.Verify(l => l.SetSmoothing(), Times.Once);
+        _livePreview.Verify(l => l.Close(), Times.AtLeastOnce);
+        _textInsertion.Verify(t => t.InsertTextAsync((nint)123, "Hallo Welt.", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Live_InTranslateMode_ShowsNoPreview()
+    {
+        var sut = CreateSut(LiveSettings with { DefaultMode = "translate" });
+
+        await sut.ToggleRecordingAsync(123);
+
+        _livePreview.Verify(l => l.Show(It.IsAny<nint>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Live_EmptyTranscript_StillClosesPreview()
+    {
+        _recording.Setup(r => r.StopRecording()).Returns(@"C:\nonexistent\rec.wav");
+        _transcription.Setup(t => t.TranscribeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("   ");
+        var sut = CreateSut(LiveSettings);
+
+        await sut.ToggleRecordingAsync(123);
+        await sut.ToggleRecordingAsync(123);
+
+        _livePreview.Verify(l => l.Close(), Times.AtLeastOnce);
     }
 }

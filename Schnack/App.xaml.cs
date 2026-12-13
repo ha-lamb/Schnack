@@ -468,6 +468,7 @@ public partial class App : Application
         services.AddSingleton<IHotkeyService, HotkeyService>();
         services.AddSingleton<ITrayService, TrayService>();
         services.AddSingleton<IFloatingRecordUi, FloatingRecordUiService>();
+        services.AddSingleton<ILivePreviewUi, LivePreviewUiService>();
         services.AddSingleton<IWhisperModelDownloadService, WhisperModelDownloadService>();
 
         // Spracherkennung: nur noch eine Implementierung, deshalb ohne Keyed DI.

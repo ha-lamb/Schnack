@@ -65,6 +65,10 @@ Alle Schreibzugriffe laufen über `ClipboardText.Set` und setzen die Windows-Aus
 
 Gespeicherte Position wurde ungeprüft übernommen. Jetzt Prüfung gegen die Monitore, Speichern nur nach dem Ziehen, DPI-Umrechnung beim Ziehen. 179 Tests grün. **Noch am laufenden Programm zu prüfen:** Monitorwechsel bei laufender App, Ziehen bei 125 %.
 
+### Live-Vorschau (13.12.2026, noch nicht released, v1.7.0)
+
+Während der Aufnahme zeigt ein Fenster unten mittig den erkannten Text; eingefügt wird weiter erst am Ende. Spezifikation in `docs/specs/2026-12-13-live-vorschau.md`. 193 Tests grün. **Noch am laufenden Programm zu prüfen:** Takt und Lesbarkeit, Position auf beiden Monitoren, Fokus bleibt im Zielfeld, Klicks gehen durch, „Wird geglättet…“, Stille ohne „Vielen Dank.“, kein Text im Log.
+
 ## Offene Punkte
 
 Aus der Analyse vom 13.12.2026 noch offen:

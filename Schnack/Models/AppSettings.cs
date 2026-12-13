@@ -44,6 +44,10 @@ public record AppSettings
     /// Diktat nicht auf das Laden der Modelldatei wartet.</summary>
     public bool WhisperPreload { get; init; } = true;
 
+    /// <summary>Während der Aufnahme den erkannten Text in einem Vorschaufenster zeigen.
+    /// Greift nur mit GPU und nicht in Übersetzungs-Modi (siehe LivePreviewPolicy).</summary>
+    public bool LiveDictation { get; init; } = false;
+
     public int? MicrophoneDeviceId { get; init; } = null;
     public string Hotkey { get; init; } = "Ctrl+Alt+S";
     public bool RestoreClipboard { get; init; } = true;

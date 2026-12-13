@@ -46,8 +46,21 @@ public sealed class WhisperLocalTranscriptionService : ITranscriptionService, IW
 
     public async Task<string> TranscribeAsync(string wavFilePath, CancellationToken ct = default)
     {
+        await using var fileStream = File.OpenRead(wavFilePath);
+        var audioSeconds = Math.Max(0, fileStream.Length - WavHeaderBytes) / (double)BytesPerSecond;
+        return await TranscribeCoreAsync(p => p.ProcessAsync(fileStream, ct), audioSeconds, live: false, ct);
+    }
+
+    public Task<string> TranscribeSamplesAsync(ReadOnlyMemory<float> samples, CancellationToken ct = default) =>
+        TranscribeCoreAsync(p => p.ProcessAsync(samples, ct), samples.Length / (double)SampleRate, live: true, ct);
+
+    // live: alle 1,5 s ein Lauf — dort nur Debug-Logs, sonst flutet das Log.
+    private async Task<string> TranscribeCoreAsync(
+        Func<WhisperProcessor, IAsyncEnumerable<SegmentData>> process, double audioSeconds, bool live, CancellationToken ct)
+    {
         var settings = _settings.Settings;
         var modelName = settings.WhisperModel;
+        var level = live ? LogLevel.Debug : LogLevel.Information;
 
         if (!_downloadService.IsModelDownloaded(modelName))
             throw new SchnackException(SchnackError.WhisperModelMissing,
@@ -55,16 +68,13 @@ public sealed class WhisperLocalTranscriptionService : ITranscriptionService, IW
 
         var factory = await GetOrCreateFactoryAsync(modelName, settings.WhisperUseGpu, ct);
 
-        _logger.LogInformation("Whisper local transcription start, model: {Model}", modelName);
+        _logger.Log(level, "Whisper local transcription start, model: {Model}", modelName);
 
-        await using var processor = BuildProcessor(factory, settings);
-        await using var fileStream = File.OpenRead(wavFilePath);
-
-        var audioSeconds = Math.Max(0, fileStream.Length - WavHeaderBytes) / (double)BytesPerSecond;
+        await using var processor = BuildProcessor(factory, settings, level);
         var started = Stopwatch.GetTimestamp();
 
         var segments = new List<SpeechSegment>();
-        await foreach (var segment in processor.ProcessAsync(fileStream, ct))
+        await foreach (var segment in process(processor))
             segments.Add(new SpeechSegment(segment.Text, segment.Probability));
 
         var elapsed = Stopwatch.GetElapsedTime(started);
@@ -73,7 +83,7 @@ public sealed class WhisperLocalTranscriptionService : ITranscriptionService, IW
         var filtered = SegmentFilter.Apply(segments);
         if (filtered.DroppedProbabilities.Count > 0)
         {
-            _logger.LogInformation(
+            _logger.Log(level,
                 "Discarded {Count} of {Total} segment(s) below the speech-probability threshold {Threshold} " +
                 "(values: {Values}) - most likely hallucinated from silence",
                 filtered.DroppedProbabilities.Count, segments.Count, SegmentFilter.MinProbability,
@@ -83,8 +93,8 @@ public sealed class WhisperLocalTranscriptionService : ITranscriptionService, IW
         var text = filtered.Text.Trim();
 
         // Der Realtime-Faktor ist der einzige Wert, der Konfigurationen vergleichbar macht.
-        // Die Audiodauer stammt aus der Dateigröße und hat keinen Inhaltsbezug.
-        _logger.LogInformation(
+        // Die Audiodauer stammt aus der Dateigröße bzw. Sample-Zahl und hat keinen Inhaltsbezug.
+        _logger.Log(level,
             "Whisper transcription took {Ms} ms for {Seconds:F1} s audio (xRT {Factor:F2})",
             (long)elapsed.TotalMilliseconds, audioSeconds,
             audioSeconds > 0 ? elapsed.TotalSeconds / audioSeconds : 0);
@@ -95,7 +105,7 @@ public sealed class WhisperLocalTranscriptionService : ITranscriptionService, IW
         return text;
     }
 
-    private WhisperProcessor BuildProcessor(WhisperFactory factory, AppSettings settings)
+    private WhisperProcessor BuildProcessor(WhisperFactory factory, AppSettings settings, LogLevel level)
     {
         // whisper.cpp skaliert bis etwa acht Threads; darüber bringt mehr Parallelität nichts
         // und kostet durch Synchronisation eher Zeit.
@@ -118,14 +128,14 @@ public sealed class WhisperLocalTranscriptionService : ITranscriptionService, IW
             var speechPrompt = VocabularyPrompt.ForSpeech(
                 vocabulary, settings.DictationLanguage, out var droppedTerms);
             if (droppedTerms > 0)
-                _logger.LogWarning("Vocabulary too long for the speech prompt, {Count} term(s) omitted", droppedTerms);
+                _logger.Log(level == LogLevel.Debug ? LogLevel.Debug : LogLevel.Warning, "Vocabulary too long for the speech prompt, {Count} term(s) omitted", droppedTerms);
 
             // CarryInitialPrompt: ohne das wirkt die Begriffsliste nur im ersten 30-Sekunden-Fenster
             // einer Aufnahme. Bei Qualitätsproblemen ist diese Zeile der erste Kandidat zum Entfernen.
             processorBuilder = processorBuilder
                 .WithPrompt(speechPrompt)
                 .WithCarryInitialPrompt(true);
-            _logger.LogInformation("Whisper vocabulary terms: {Terms}", vocabulary.Length);
+            _logger.Log(level, "Whisper vocabulary terms: {Terms}", vocabulary.Length);
         }
 
         return processorBuilder.Build();
@@ -148,7 +158,7 @@ public sealed class WhisperLocalTranscriptionService : ITranscriptionService, IW
             var started = Stopwatch.GetTimestamp();
             var factory = await GetOrCreateFactoryAsync(settings.WhisperModel, settings.WhisperUseGpu, ct);
 
-            await using var processor = BuildProcessor(factory, settings);
+            await using var processor = BuildProcessor(factory, settings, LogLevel.Information);
             await using var silence = new MemoryStream(CreateSilenceWav(seconds: 1));
             await foreach (var _ in processor.ProcessAsync(silence, ct)) { }
 

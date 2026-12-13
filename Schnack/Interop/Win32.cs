@@ -45,6 +45,7 @@ internal static class Win32
     internal const int GWL_EXSTYLE = -20;
     internal const uint WS_EX_NOACTIVATE = 0x0800_0000;
     internal const uint WS_EX_TOOLWINDOW = 0x0000_0080;
+    internal const uint WS_EX_TRANSPARENT = 0x0000_0020;
 
     [DllImport("user32.dll", SetLastError = true)]
     internal static extern nint GetWindowLongPtr(nint hWnd, int nIndex);
@@ -66,7 +67,11 @@ internal static class Win32
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool GetMonitorInfo(nint hMonitor, ref MONITORINFO lpmi);
 
+    [DllImport("user32.dll")]
+    internal static extern nint MonitorFromWindow(nint hwnd, uint dwFlags);
+
     internal const uint MONITOR_DEFAULTTONULL = 0;
+    internal const uint MONITOR_DEFAULTTOPRIMARY = 1;
     internal const uint MONITOR_DEFAULTTONEAREST = 2;
 
     [StructLayout(LayoutKind.Sequential)]

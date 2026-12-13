@@ -46,6 +46,10 @@ Alle Dateien und die Versionshinweise: [Releases](https://github.com/ha-lamb/Sch
 
 Über das Tray-Menü ein- und ausblendbar. Klick startet und stoppt die Aufnahme, die Farbe zeigt den Zustand (rot = Aufnahme, gelb = Verarbeitung). Frei verschiebbar; die Position bleibt über Neustarts erhalten.
 
+### Live-Vorschau
+
+In den Einstellungen zuschaltbar (Standard aus). Während der Aufnahme zeigt ein kleines Fenster unten in der Bildschirmmitte den erkannten Text, etwa alle 1,5 Sekunden aktualisiert. So siehst du schon beim Sprechen, ob Schnack dich richtig versteht. Eingefügt wird weiterhin erst am Ende, geglättet wie gewohnt. Nur mit Grafikkarte (Vulkan); beim Übersetzen gibt es keine Vorschau.
+
 ### Tray-Menü
 
 | Eintrag | Funktion |

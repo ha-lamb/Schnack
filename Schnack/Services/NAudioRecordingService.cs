@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using NAudio.Wave;
 using Microsoft.Extensions.Logging;
 using Schnack.Models;
@@ -15,6 +16,10 @@ public sealed class NAudioRecordingService : IRecordingService
     private TaskCompletionSource<string>? _stopTcs;
     private bool _disposed;
 
+    // Kopie der Samples für die Live-Vorschau; geschrieben auf dem NAudio-Thread.
+    private readonly List<short> _samples = [];
+    private readonly object _samplesLock = new();
+
     public bool IsRecording => _waveIn != null;
 
     public NAudioRecordingService(ISettingsService settings, ILogger<NAudioRecordingService> logger)
@@ -31,6 +36,7 @@ public sealed class NAudioRecordingService : IRecordingService
         Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
 
         _currentFilePath = filePath;
+        lock (_samplesLock) _samples.Clear();
         try
         {
             _waveIn = new WaveInEvent
@@ -115,6 +121,20 @@ public sealed class NAudioRecordingService : IRecordingService
     private void OnDataAvailable(object? sender, WaveInEventArgs e)
     {
         _writer?.Write(e.Buffer, 0, e.BytesRecorded);
+
+        var pcm = MemoryMarshal.Cast<byte, short>(e.Buffer.AsSpan(0, e.BytesRecorded));
+        lock (_samplesLock) _samples.AddRange(pcm);
+    }
+
+    public float[] SnapshotSamples()
+    {
+        lock (_samplesLock)
+        {
+            var result = new float[_samples.Count];
+            for (int i = 0; i < result.Length; i++)
+                result[i] = _samples[i] / 32768f;
+            return result;
+        }
     }
 
     private void OnRecordingStopped(object? sender, StoppedEventArgs e)

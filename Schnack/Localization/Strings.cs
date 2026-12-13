@@ -23,6 +23,9 @@ public static class Strings
     public static string Common_Save => Get(nameof(Common_Save));
     public static string Common_Cancel => Get(nameof(Common_Cancel));
     public static string Common_Close => Get(nameof(Common_Close));
+    public static string LivePreview_Smoothing => Get(nameof(LivePreview_Smoothing));
+    public static string Settings_LiveDictation => Get(nameof(Settings_LiveDictation));
+    public static string Settings_LiveDictationHint => Get(nameof(Settings_LiveDictationHint));
 
     public static string Language_German => Get(nameof(Language_German));
     public static string Language_English => Get(nameof(Language_English));

@@ -43,6 +43,7 @@ public class SettingsViewModel : INotifyPropertyChanged
     private readonly bool _baseTextSmoothing;
     private readonly bool _baseWhisperPreload;
     private readonly bool _baseWhisperUseGpu;
+    private readonly bool _baseLiveDictation;
     private readonly string _baseHotkey;
     private readonly bool _baseRestoreClipboard;
     private readonly bool _basePreferClipboardFreeInsertion;
@@ -62,6 +63,7 @@ public class SettingsViewModel : INotifyPropertyChanged
     private bool _textSmoothing;
     private bool _whisperPreload;
     private bool _whisperUseGpu;
+    private bool _liveDictation;
     private string _hotkey;
     private bool _restoreClipboard;
     private bool _preferClipboardFreeInsertion;
@@ -101,6 +103,7 @@ public class SettingsViewModel : INotifyPropertyChanged
         _whisperModel = s.WhisperModel;
         _whisperPreload = s.WhisperPreload;
         _whisperUseGpu = s.WhisperUseGpu;
+        _liveDictation = s.LiveDictation;
         _hotkey = s.Hotkey;
         _restoreClipboard = s.RestoreClipboard;
         _preferClipboardFreeInsertion = s.PreferClipboardFreeInsertion;
@@ -118,6 +121,7 @@ public class SettingsViewModel : INotifyPropertyChanged
         _baseTextSmoothing = _textSmoothing;
         _baseWhisperPreload = _whisperPreload;
         _baseWhisperUseGpu = _whisperUseGpu;
+        _baseLiveDictation = _liveDictation;
         _baseHotkey = _hotkey;
         _baseRestoreClipboard = _restoreClipboard;
         _basePreferClipboardFreeInsertion = _preferClipboardFreeInsertion;
@@ -153,6 +157,7 @@ public class SettingsViewModel : INotifyPropertyChanged
         _textSmoothing != _baseTextSmoothing ||
         _whisperPreload != _baseWhisperPreload ||
         _whisperUseGpu != _baseWhisperUseGpu ||
+        _liveDictation != _baseLiveDictation ||
         _hotkey != _baseHotkey ||
         _restoreClipboard != _baseRestoreClipboard ||
         _preferClipboardFreeInsertion != _basePreferClipboardFreeInsertion ||
@@ -293,8 +298,23 @@ public class SettingsViewModel : INotifyPropertyChanged
     public bool WhisperUseGpu
     {
         get => _whisperUseGpu;
-        set { _whisperUseGpu = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsDirty)); }
+        set
+        {
+            _whisperUseGpu = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsLiveDictationEnabled));
+            OnPropertyChanged(nameof(IsDirty));
+        }
     }
+
+    public bool LiveDictation
+    {
+        get => _liveDictation;
+        set { _liveDictation = value; OnPropertyChanged(); OnPropertyChanged(nameof(IsDirty)); }
+    }
+
+    /// <summary>Ohne GPU ist Whisper zu langsam für wiederholte Läufe — Schalter dann gesperrt.</summary>
+    public bool IsLiveDictationEnabled => _whisperUseGpu;
 
     public string WhisperDownloadStatus
     {
@@ -377,6 +397,7 @@ public class SettingsViewModel : INotifyPropertyChanged
             WhisperModel = _whisperModel,
             WhisperPreload = _whisperPreload,
             WhisperUseGpu = _whisperUseGpu,
+            LiveDictation = _liveDictation,
             Hotkey = _hotkey,
             RestoreClipboard = _restoreClipboard,
             PreferClipboardFreeInsertion = _preferClipboardFreeInsertion,

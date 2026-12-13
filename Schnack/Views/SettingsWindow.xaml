@@ -111,6 +111,12 @@
                         <TextBlock Style="{StaticResource Hint}" Margin="20,4,0,0"
                                    Text="{x:Static loc:Strings.Settings_WhisperUseGpuHint}"/>
 
+                        <CheckBox Content="{x:Static loc:Strings.Settings_LiveDictation}"
+                                  IsChecked="{Binding LiveDictation}"
+                                  IsEnabled="{Binding IsLiveDictationEnabled}" Margin="0,10,0,0"/>
+                        <TextBlock Style="{StaticResource Hint}" Margin="20,4,0,0"
+                                   Text="{x:Static loc:Strings.Settings_LiveDictationHint}"/>
+
                         <!-- Vokabular steht hier, weil es primär als Vorab-Kontext der Erkennung
                              wirkt; im Nachbearbeitungs-Prompt nur zusätzlich. -->
                         <TextBlock Style="{StaticResource SectionHeader}" Margin="0,18,0,8"

@@ -18,6 +18,7 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
     private readonly ITextInsertionService _textInsertionService;
     private readonly ITrayService _trayService;
     private readonly IFloatingRecordUi _floatingRecordUi;
+    private readonly ILivePreviewUi _livePreview;
     private readonly ILogger<DictationOrchestrator> _logger;
 
     // Thread-safe state: values from RecordingState enum
@@ -25,6 +26,9 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
     private nint _cachedTargetHwnd;
     private CancellationTokenSource? _pipelineCts;
     private bool _disposed;
+
+    private static readonly TimeSpan LiveInterval = TimeSpan.FromSeconds(1.5);
+    private (CancellationTokenSource Cts, Task Loop)? _live;
 
     // Ohne Schlüssel läuft die Pipeline still über den Passthrough. Damit der Nutzer nicht
     // rätselt, warum der Text ungeglättet ankommt, gibt es genau einen Hinweis pro Sitzung.
@@ -43,6 +47,7 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
         ITextInsertionService textInsertionService,
         ITrayService trayService,
         IFloatingRecordUi floatingRecordUi,
+        ILivePreviewUi livePreview,
         ILogger<DictationOrchestrator> logger)
     {
         _serviceProvider = serviceProvider;
@@ -53,6 +58,7 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
         _textInsertionService = textInsertionService;
         _trayService = trayService;
         _floatingRecordUi = floatingRecordUi;
+        _livePreview = livePreview;
         _logger = logger;
     }
 
@@ -87,6 +93,7 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
             _recordingService.StartRecording(wavPath);
             _trayService.UpdateState(RecordingState.Recording);
             _floatingRecordUi.SetRecordingState(RecordingState.Recording);
+            StartLivePreview();
         }
         catch (Exception ex)
         {
@@ -96,6 +103,38 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
             _floatingRecordUi.SetRecordingState(RecordingState.Idle);
             _trayService.ShowBalloonTip(Strings.Balloon_MicErrorTitle, Strings.Balloon_MicErrorStart);
         }
+    }
+
+    private void StartLivePreview()
+    {
+        var settings = _settingsService.Settings;
+        var smoothing = SmoothingPolicy.IsActive(settings, _secretService.HasKeyFor(settings.AiService));
+        if (!LivePreviewPolicy.IsActive(settings, smoothing))
+            return;
+
+        _livePreview.Show(_cachedTargetHwnd);
+        var cts = new CancellationTokenSource();
+        var loop = Task.Run(() => LiveTranscriptionLoop.RunAsync(
+            _recordingService.SnapshotSamples,
+            (samples, ct) => _transcriptionService.TranscribeSamplesAsync(samples, ct),
+            _livePreview.SetText,
+            LiveInterval,
+            _logger,
+            cts.Token));
+        _live = (cts, loop);
+    }
+
+    // Abwarten, bevor der Endlauf startet: sonst rechneten Live- und Endlauf gleichzeitig auf der GPU.
+    private async Task StopLivePreviewAsync()
+    {
+        if (_live is not { } live)
+            return;
+        _live = null;
+
+        live.Cts.Cancel();
+        try { await live.Loop; }
+        catch (Exception ex) { _logger.LogDebug("Live loop ended with {Type}", ex.GetType().Name); }
+        live.Cts.Dispose();
     }
 
     private Task StopAndProcessAsync()
@@ -127,6 +166,8 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
         try
         {
             _logger.LogDebug("Pipeline start, thread {Thread}", Environment.CurrentManagedThreadId);
+            var livePreviewShown = _live != null;
+            await StopLivePreviewAsync();
             wavPath = _recordingService.StopRecording();
             _logger.LogDebug("Recording stop completed, wav path length {Len}", wavPath.Length);
             _trayService.UpdateState(RecordingState.Processing);
@@ -144,6 +185,9 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
 
             if (settings.TextSmoothing && !keyAvailable)
                 ReportMissingKeyOnce(settings.AiService);
+
+            if (livePreviewShown && smoothing)
+                _livePreview.SetSmoothing();
 
             _logger.LogDebug("Transcription phase, smoothing: {Smoothing}, service: {Service}",
                 smoothing, settings.AiService);
@@ -164,9 +208,7 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
             // Effektiver Modus aus den Settings ableiten statt aus der mutablen CurrentMode-
             // Property: ohne Glättung kann niemand übersetzen, und die Property wird von drei
             // Stellen gesetzt — ein vergessener Pfad hieße sonst still nicht übersetzt.
-            var effectiveMode = smoothing
-                ? DictationChoice.FromSettings(settings).Mode
-                : DictationMode.Correct;
+            var effectiveMode = LivePreviewPolicy.EffectiveMode(settings, smoothing);
             ClaudeProcessResult result;
             (string Title, string Message)? fallback = null;
             try
@@ -189,6 +231,7 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
                 WarnIfLengthDeviates(transcript, result.Text);
 
             _logger.LogDebug("Text insertion phase");
+            _livePreview.Close();
             if (_cachedTargetHwnd == 0)
             {
                 await Application.Current.Dispatcher.InvokeAsync(() => ClipboardText.Set(result.Text));
@@ -219,6 +262,7 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
         finally
         {
             _logger.LogDebug("Pipeline finally, resetting state");
+            _livePreview.Close();
             if (wavPath != null && File.Exists(wavPath))
             {
                 try { File.Delete(wavPath); }
@@ -289,6 +333,7 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
     {
         if (_disposed) return;
         _disposed = true;
+        _live?.Cts.Cancel();
         _pipelineCts?.Cancel();
         _pipelineCts?.Dispose();
         _pipelineCts = null;

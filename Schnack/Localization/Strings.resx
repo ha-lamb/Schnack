@@ -62,6 +62,9 @@
   <data name="Common_Save" xml:space="preserve"><value>Speichern</value></data>
   <data name="Common_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
   <data name="Common_Close" xml:space="preserve"><value>Schließen</value></data>
+  <data name="LivePreview_Smoothing" xml:space="preserve"><value>Wird geglättet…</value></data>
+  <data name="Settings_LiveDictation" xml:space="preserve"><value>Live-Vorschau beim Diktieren</value></data>
+  <data name="Settings_LiveDictationHint" xml:space="preserve"><value>Zeigt den erkannten Text schon während der Aufnahme unten in der Bildschirmmitte. Eingefügt wird weiterhin erst am Ende. Nur mit Grafikkarte; beim Übersetzen gibt es keine Vorschau.</value></data>
 
   <data name="Language_German" xml:space="preserve"><value>Deutsch</value></data>
   <data name="Language_English" xml:space="preserve"><value>Englisch</value></data>

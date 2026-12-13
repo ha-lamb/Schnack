@@ -171,6 +171,16 @@ Beides zusammen entscheidet darüber, ob geglättet oder umgeschrieben wird — 
 - **Die Prompts erteilen keine Umschreib-Lizenzen mehr.** Frühere Formulierungen wie „Füllwörter leicht reduzieren" oder „professionell und natürlich formulieren" luden genau zu dem ein, was vermieden werden soll. Grundregel ist jetzt: im Zweifel unverändert lassen.
 - `DictationOrchestrator.WarnIfLengthDeviates` protokolliert eine Warnung, wenn die Glättung die Zeichenzahl um mehr als 40 % verändert — dann hat das Modell vermutlich geantwortet statt korrigiert. Nur im Korrektur-Modus; eine Übersetzung darf die Länge verschieben.
 
+### Live-Vorschau
+
+Spezifikation: `docs/specs/2026-12-13-live-vorschau.md`. Vorbild war Handy, das den Live-Text ebenfalls nur in einem eigenen Fenster zeigt.
+
+- **Kein Streaming.** Whisper.net hat keine Streaming-API. `Services/Internal/LiveTranscriptionLoop.cs` rechnet alle 1,5 s die **ganze** bisherige Aufnahme neu (`IRecordingService.SnapshotSamples` → `ITranscriptionService.TranscribeSamplesAsync`). Jeder Lauf wird abgewartet, es laufen nie zwei gleichzeitig.
+- **Eingefügt wird weiter nur am Ende,** aus einem frischen Lauf über die WAV-Datei. Der Live-Stand wird verworfen. Vor dem Endlauf bricht der Orchestrator die Schleife ab und **wartet sie ab**, sonst rechneten beide gleichzeitig auf der GPU.
+- **Wann:** `LivePreviewPolicy.IsActive` = Schalter `LiveDictation` und `WhisperUseGpu` und effektiver Modus Korrektur. Auf CPU wären wiederholte Läufe zu langsam; in Übersetzungs-Modi zeigte die Vorschau die falsche Sprache.
+- **Fenster:** `LivePreviewWindow` mit `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT` — kein Fokus, Klicks gehen durch. Lage über `LivePreviewPlacement` unten mittig auf dem Monitor des Zielfensters. Schnack ist system-DPI-aware, deshalb wird `rcWork` durch die eigene DPI-Skalierung geteilt.
+- **Logs:** Live-Läufe loggen nur auf Debug-Ebene und nie Text — sonst entstünde alle 1,5 s ein Info-Eintrag.
+
 ### Vokabular
 
 - `AppSettings.Vocabulary` (`string[]`) hält Eigennamen und Fachbegriffe. `Services/Internal/VocabularyPrompt.cs` formatiert sie für die zwei Stellen, an denen sie wirken: als Vorab-Kontext der Spracherkennung (gekappt auf ~700 Zeichen wegen des 224-Token-Fensters) und als Anweisungsblock im Nachbearbeitungs-Prompt (`{{VOCABULARY}}`-Platzhalter in allen vier Templates).
@@ -243,12 +253,13 @@ C:\Dropbox\Cowork\Schnack\
 │  │  ├─ ISettingsService / JsonSettingsService
 │  │  ├─ ISecretService / DpapiSecretService
 │  │  ├─ IFloatingRecordUi / FloatingRecordUiService
+│  │  ├─ ILivePreviewUi / LivePreviewUiService   Live-Vorschaufenster
 │  │  ├─ IUpdateService / VelopackUpdateService
 │  │  ├─ IWhisperModelDownloadService / WhisperModelDownloadService
 │  │  ├─ DictationPrompts       Modus-Prompts (de_correct, de_to_en)
 │  │  └─ MicrophoneEnumerator (static)
 │  ├─ ViewModels/SettingsViewModel.cs   Dirty-Tracking
-│  ├─ Views/                    SettingsWindow, AboutWindow, FirstRunWindow, FloatingRecordWindow
+│  ├─ Views/                    SettingsWindow, AboutWindow, FirstRunWindow, FloatingRecordWindow, LivePreviewWindow
 │  ├─ Commands/RelayCommand.cs
 │  ├─ Localization/             Strings.resx (de), Strings.en.resx, Strings.cs (Zugriff)
 │  ├─ Models/                   AppSettings, AppLanguage, AiService, DictationMode,
@@ -318,7 +329,7 @@ Laufzeit-Pfade (NICHT im Repo):
 - Cloud-Spracherkennung. Sie wurde 08/2026 entfernt: lokal ist mit Vulkan schneller und privater.
 - Lokales Sprachmodell für Glättung/Übersetzung ohne Cloud (Ollama o.ä.). Ohne Glättung bleibt es beim Rohtext.
 - Übersetzung durch Whisper selbst — siehe „Lokale Spracherkennung: Leistung und Grenzen".
-- Streaming-STT, Voice Activity Detection, Auto-Stop bei Stille, Live-Vorschau.
+- Streaming-STT, Voice Activity Detection, Auto-Stop bei Stille. (Die Live-Vorschau ist seit v1.7.0 drin, als wiederholter Batch-Lauf, nicht als Streaming — siehe „Live-Vorschau“.)
 - Weitere Sprachen als Deutsch und Englisch; automatische Spracherkennung des Diktats.
 - Weitere Modi außer `Correct` und `Translate`.
 - Code-Signing. Multi-User. Multi-Channel-Releases (nur `win`).

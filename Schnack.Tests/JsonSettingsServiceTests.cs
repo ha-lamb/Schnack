@@ -36,6 +36,7 @@ public class JsonSettingsServiceTests : IDisposable
         Assert.True(service.Settings.RestoreClipboard);
         Assert.True(service.Settings.PreferClipboardFreeInsertion);
         Assert.False(service.Settings.DebugLogging);
+        Assert.False(service.Settings.LiveDictation);
         Assert.Equal(4, service.Settings.SettingsSchema);
         Assert.True(service.CreatedDefaultSettingsOnLastLoad);
     }
