@@ -66,6 +66,7 @@ internal static class Win32
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool GetMonitorInfo(nint hMonitor, ref MONITORINFO lpmi);
 
+    internal const uint MONITOR_DEFAULTTONULL = 0;
     internal const uint MONITOR_DEFAULTTONEAREST = 2;
 
     [StructLayout(LayoutKind.Sequential)]

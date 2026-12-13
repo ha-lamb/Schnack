@@ -87,6 +87,7 @@ API-Keys können alternativ über die Settings-UI hinterlegt werden — werden d
 - **Standard-Texteinfügen:** Setting `PreferClipboardFreeInsertion = true` (Default). Zeichen werden per `SendInput` mit `KEYEVENTF_UNICODE` direkt in das Zielfenster getippt — kein Clipboard nötig, zuverlässiger am Cursor, keine Win+V-Historie.
 - **Alternative:** Clipboard + `SendInput` Strg+V mit `KEYEVENTF_SCANCODE` + `MapVirtualKey`. Wird verwendet, wenn `PreferClipboardFreeInsertion = false` oder als automatischer Fallback, wenn `SetForegroundWindow` fehlschlägt (Tray-Notification fordert Nutzer dann zu manuellem Strg+V auf).
 - **Schwebender Aufnahme-Button:** `FloatingRecordWindow` setzt nach `SourceInitialized` `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`, damit Klicks keinen Fokus stehlen und `GetForegroundWindow` weiter die Ziel-App liefert. Drag per eigener Delta-Logik (nicht `DragMove()` — hat mit `WS_EX_NOACTIVATE` Edge-Cases), Toggle über Tray-Häkchen.
+- **Button-Position:** vor jedem Einblenden und bei `DisplaySettingsChanged` prüft `Services/Internal/FloatingButtonPlacement.cs`, ob sie noch auf einem Monitor liegt. Gespeichert wird **nur nach dem Ziehen**, sonst überschriebe die Ausweichposition den Platz am großen Monitor. `PointToScreen` liefert Pixel, `Left`/`Top` sind DIP.
 - **`BringWindowToTop` nicht verwenden** — macht bei Fullscreen-Apps und UAC-Dialogen Probleme.
 - Alle P/Invoke-Signaturen ausschließlich in `Interop/Win32.cs`. Keine Duplikate. `MOUSEINPUT` dort ist nötig für die korrekte Union-Größe von `INPUT` — nicht entfernen.
 
@@ -102,6 +103,7 @@ Der Arbeitsbereich kommt bewusst vom Monitor unter dem Cursor (`MonitorFromPoint
 
 - Recording-Stop-Callback läuft auf einem NAudio-Background-Thread.
 - **Clipboard-Operationen** ausschließlich über `Application.Current.Dispatcher.Invoke(...)` auf den UI-Thread (STA-Anforderung).
+- **Geschrieben wird nur über `Services/Internal/ClipboardText.Set`**, nie per `Clipboard.SetText` — sonst landet das Diktat im Win+V-Verlauf und in der Cloud-Zwischenablage. Gilt auch für das Wiederherstellen des alten Inhalts.
 - Kein `.Result` / `.Wait()` auf Tasks aus UI-Code → Deadlock-Gefahr. Immer `await`.
 - **Ausnahme:** `NAudioRecordingService.StopRecording()` blockt bewusst mit `_stopTcs.Task.Wait(TimeSpan.FromSeconds(5))`, weil NAudio async signalisiert und der WAV-Writer vor der STT-Phase geschlossen sein muss. **Mit Timeout**, damit ein hängendes Mikrofon nicht die App blockiert.
 - Die Pipeline läuft im `DictationOrchestrator` per `Task.Run` auf einem Background-Thread, damit `StopRecording()` den UI-Thread nicht verklemmt. Der `CancellationTokenSource` des Vorlaufs wird vor jedem neuen Lauf disposed.

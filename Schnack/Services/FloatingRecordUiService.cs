@@ -1,5 +1,10 @@
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Microsoft.Win32;
+using Schnack.Interop;
 using Schnack.Models;
+using Schnack.Services.Internal;
 using Schnack.Views;
 
 namespace Schnack.Services;
@@ -8,12 +13,12 @@ public sealed class FloatingRecordUiService : IFloatingRecordUi
 {
     private readonly ISettingsService _settingsService;
     private FloatingRecordWindow? _window;
-    private DateTime _lastPositionSaveUtc;
     private bool _disposed;
 
     public FloatingRecordUiService(ISettingsService settingsService)
     {
         _settingsService = settingsService;
+        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
     }
 
     public event EventHandler? ToggleRecordingRequested;
@@ -31,16 +36,14 @@ public sealed class FloatingRecordUiService : IFloatingRecordUi
                 _window.ToggleRecording += (_, _) => ToggleRecordingRequested?.Invoke(this, EventArgs.Empty);
                 _window.HideRequested += (_, _) => Hide();
                 _window.DragCompleted += (_, _) => SavePosition();
-                _window.LocationChanged += OnLocationChanged;
-                ApplyInitialPosition();
                 _window.Closed += (_, _) =>
                 {
-                    _window!.LocationChanged -= OnLocationChanged;
                     _window = null;
                     VisibilityChanged?.Invoke(this, EventArgs.Empty);
                 };
             }
 
+            ApplyPosition();
             _window.Show();
             VisibilityChanged?.Invoke(this, EventArgs.Empty);
         });
@@ -55,28 +58,26 @@ public sealed class FloatingRecordUiService : IFloatingRecordUi
         });
     }
 
-    private void ApplyInitialPosition()
+    // Gespeichert wird nur nach dem Ziehen; die Ausweichposition überschreibt sie nicht.
+    private void ApplyPosition()
     {
         if (_window == null)
             return;
 
         var s = _settingsService.Settings;
-        var wa = SystemParameters.WorkArea;
-        _window.Left = s.FloatingButtonLeft ?? (wa.Right - _window.Width - 20);
-        _window.Top = s.FloatingButtonTop ?? (wa.Bottom - _window.Height - 20);
+        var scale = VisualTreeHelper.GetDpi(_window).DpiScaleX;
+        var position = FloatingButtonPlacement.Resolve(
+            s.FloatingButtonLeft, s.FloatingButtonTop, _window.Width, SystemParameters.WorkArea,
+            center => Win32.MonitorFromPoint(
+                new Win32.POINT { X = (int)(center.X * scale), Y = (int)(center.Y * scale) },
+                Win32.MONITOR_DEFAULTTONULL) != 0);
+        _window.Left = position.X;
+        _window.Top = position.Y;
     }
 
-    private void OnLocationChanged(object? sender, EventArgs e)
-    {
-        if (_window == null)
-            return;
-
-        var now = DateTime.UtcNow;
-        if ((now - _lastPositionSaveUtc).TotalMilliseconds < 400)
-            return;
-        _lastPositionSaveUtc = now;
-        SavePosition();
-    }
+    // BeginInvoke: erst nachdem WPF den neuen Arbeitsbereich übernommen hat.
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
+        Application.Current?.Dispatcher.BeginInvoke(ApplyPosition, DispatcherPriority.Background);
 
     private void SavePosition()
     {
@@ -113,6 +114,7 @@ public sealed class FloatingRecordUiService : IFloatingRecordUi
         if (_disposed)
             return;
         _disposed = true;
+        SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
 
         try
         {
@@ -120,7 +122,6 @@ public sealed class FloatingRecordUiService : IFloatingRecordUi
             {
                 if (_window != null)
                 {
-                    _window.LocationChanged -= OnLocationChanged;
                     _window.Close();
                     _window = null;
                 }

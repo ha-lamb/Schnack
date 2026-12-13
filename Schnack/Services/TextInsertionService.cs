@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using Microsoft.Extensions.Logging;
 using Schnack.Interop;
 using Schnack.Models;
+using Schnack.Services.Internal;
 
 namespace Schnack.Services;
 
@@ -29,7 +30,7 @@ public sealed class TextInsertionService : ITextInsertionService
             _logger.LogWarning("No target window cached — placing text in clipboard for manual paste");
             await Application.Current.Dispatcher.InvokeAsync(() =>
             {
-                try { Clipboard.SetText(text, TextDataFormat.UnicodeText); }
+                try { ClipboardText.Set(text); }
                 catch (Exception ex) { _logger.LogWarning(ex.GetType().Name + ": Clipboard set failed (no target)"); }
             }, DispatcherPriority.Normal);
             throw new SchnackException(SchnackError.NoTargetWindow,
@@ -107,7 +108,7 @@ public sealed class TextInsertionService : ITextInsertionService
         try
         {
             Clipboard.Clear();
-            Clipboard.SetText(text, TextDataFormat.UnicodeText);
+            ClipboardText.Set(text);
         }
         catch (Exception ex)
         {
@@ -126,7 +127,7 @@ public sealed class TextInsertionService : ITextInsertionService
         if (_settings.Settings.RestoreClipboard && previousClipboard != null)
         {
             await Task.Delay(ClipboardRestoreDelayMs, ct);
-            try { Clipboard.SetText(previousClipboard); }
+            try { ClipboardText.Set(previousClipboard); }
             catch (Exception ex) { _logger.LogWarning(ex.GetType().Name + ": Clipboard restore failed"); }
         }
     }

@@ -140,8 +140,10 @@ public partial class FloatingRecordWindow : Window
             _suppressToggle = true;
             // WS_EX_NOACTIVATE prevents window activation, so DragMove() fails silently.
             // Manual delta-based positioning works regardless of activation state.
-            Left += now.X - _pressScreen.X;
-            Top  += now.Y - _pressScreen.Y;
+            // PointToScreen liefert Pixel, Left/Top sind DIP.
+            var dpi = VisualTreeHelper.GetDpi(this);
+            Left += (now.X - _pressScreen.X) / dpi.DpiScaleX;
+            Top  += (now.Y - _pressScreen.Y) / dpi.DpiScaleY;
             _pressScreen = now;
         }
     }

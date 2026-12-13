@@ -57,6 +57,14 @@ Lehre fürs nächste Mal: Erst reproduzieren, dann reparieren. Digitale Stille u
 
 Rohtext statt Verlust bei Fehlern der Nachbearbeitung (auch Timeout, vorher stumm) · Mikrofon-Startfehler sperrt die Aufnahme nicht mehr bis zum Neustart · kein Strg+V mehr ins falsche Fenster · Einstellungen aus dem Willkommensdialog wirken sofort. 173 Tests grün. **Noch am laufenden Programm zu prüfen:** Einfügen über die Zwischenablage, Willkommensdialog, Mikrofon während der Aufnahme abziehen.
 
+### Zwischenablage ohne Win+V-Verlauf (13.12.2026, noch nicht released)
+
+Alle Schreibzugriffe laufen über `ClipboardText.Set` und setzen die Windows-Ausschlussformate (Verlauf, Cloud-Sync, Clipboard-Manager). Anlass: Vergleich mit Handy. 174 Tests grün. **Noch am laufenden Programm zu prüfen:** mit `PreferClipboardFreeInsertion = false` diktieren, Text darf in Win+V nicht erscheinen.
+
+### Schwebender Button nach Monitorwechsel unsichtbar (13.12.2026, noch nicht released)
+
+Gespeicherte Position wurde ungeprüft übernommen. Jetzt Prüfung gegen die Monitore, Speichern nur nach dem Ziehen, DPI-Umrechnung beim Ziehen. 179 Tests grün. **Noch am laufenden Programm zu prüfen:** Monitorwechsel bei laufender App, Ziehen bei 125 %.
+
 ## Offene Punkte
 
 Aus der Analyse vom 13.12.2026 noch offen:

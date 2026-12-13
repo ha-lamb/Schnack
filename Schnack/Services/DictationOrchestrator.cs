@@ -191,7 +191,7 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
             _logger.LogDebug("Text insertion phase");
             if (_cachedTargetHwnd == 0)
             {
-                await Application.Current.Dispatcher.InvokeAsync(() => Clipboard.SetText(result.Text));
+                await Application.Current.Dispatcher.InvokeAsync(() => ClipboardText.Set(result.Text));
                 _trayService.ShowBalloonTip(Strings.Error_NoTargetWindowTitle, Strings.Error_NoTargetWindowClipboard);
                 return;
             }
