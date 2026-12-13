@@ -16,7 +16,7 @@ Whisper.net 1.9.0 hat keine Streaming-API. Schnack rechnet deshalb die bisherige
 | 2 | Anzeige | Eigenes Vorschaufenster. Eingefügt wird einmal am Ende, wie bisher |
 | 3 | Schalter | Nur in den Einstellungen, Standard aus |
 | 4 | Übersetzungs-Modi | Keine Vorschau, normaler Ablauf |
-| 5 | Voraussetzung | Nur mit GPU (Vulkan). Ohne GPU ist der Schalter ausgegraut, mit Hinweis |
+| 5 | Voraussetzung | Mit Whisper nur mit GPU (Vulkan), sonst Schalter ausgegraut. Mit Parakeet auch auf CPU |
 | 6 | Takt | Alle 1,5 s ein Lauf über die ganze bisherige Aufnahme. Nie zwei gleichzeitig: Läuft einer noch, startet der nächste direkt nach dessen Ende |
 | 7 | Lange Diktate | Immer die ganze Aufnahme. Die Vorschau aktualisiert dann seltener |
 | 8 | Endtext | Frischer Lauf über die komplette WAV-Datei. Der Live-Stand wird verworfen |

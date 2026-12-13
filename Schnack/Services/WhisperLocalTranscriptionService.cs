@@ -250,7 +250,8 @@ public sealed class WhisperLocalTranscriptionService : ITranscriptionService, IW
         if (Interlocked.Exchange(ref _disposed, 1) == 1)
             return;
 
-        await _factoryLock.WaitAsync();
+        // ConfigureAwait(false): App blockiert beim Beenden den UI-Thread und wartet auf uns.
+        await _factoryLock.WaitAsync().ConfigureAwait(false);
         try
         {
             _factory?.Dispose();

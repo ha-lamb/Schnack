@@ -11,6 +11,7 @@ public enum SchnackError
     MissingOpenAiKey,
     MissingAnthropicKey,
     WhisperModelMissing,
+    ParakeetModelMissing,
     ApiKeyInvalid,
     RateLimit,
     EmptyApiResponse

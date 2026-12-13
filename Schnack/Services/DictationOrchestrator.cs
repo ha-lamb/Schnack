@@ -318,6 +318,7 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
             SchnackError.MissingOpenAiKey => (Strings.Error_MissingOpenAiKeyTitle, Strings.Error_MissingOpenAiKey),
             SchnackError.MissingAnthropicKey => (Strings.Error_MissingAnthropicKeyTitle, Strings.Error_MissingAnthropicKey),
             SchnackError.WhisperModelMissing => (Strings.Error_WhisperModelMissingTitle, Strings.Error_WhisperModelMissing),
+            SchnackError.ParakeetModelMissing => (Strings.Error_ParakeetModelMissingTitle, Strings.Error_ParakeetModelMissing),
             SchnackError.ApiKeyInvalid => (Strings.Error_ApiKeyInvalidTitle, Strings.Error_ApiKeyInvalid),
             SchnackError.RateLimit => (Strings.Error_RateLimitTitle, Strings.Error_RateLimit),
             SchnackError.EmptyApiResponse => (Strings.Error_GenericTitle, Strings.Error_EmptyResponse),

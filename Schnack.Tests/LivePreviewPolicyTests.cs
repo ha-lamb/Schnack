@@ -19,6 +19,10 @@ public sealed class LivePreviewPolicyTests
         Assert.False(LivePreviewPolicy.IsActive(On with { WhisperUseGpu = false }, true));
 
     [Fact]
+    public void Parakeet_NeedsNoGpu() =>
+        Assert.True(LivePreviewPolicy.IsActive(On with { WhisperUseGpu = false, SpeechEngine = SpeechEngine.Parakeet }, true));
+
+    [Fact]
     public void TranslateWithSmoothing_IsInactive() =>
         Assert.False(LivePreviewPolicy.IsActive(On with { DefaultMode = "translate" }, true));
 

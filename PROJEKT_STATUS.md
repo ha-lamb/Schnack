@@ -3,6 +3,7 @@
 > Lebendige Status-Übersicht: aktueller Arbeitsstand und offene Punkte. Architektur und Konventionen stehen in `CLAUDE.md`.
 
 **Stand:** 22. August 2026
+**In Arbeit (13.12.2026):** Parakeet Ultra als zweite Erkennung, Plan `docs/superpowers/plans/2026-12-13-parakeet-ultra.md`, Branch `feature/parakeet-ultra` (v1.8.0, Handtest vor dem Merge von `main` bestanden, Pull Request offen).
 **Version:** siehe `<Version>` in `Schnack/Schnack.csproj`
 **Repo:** `ha-lamb/Schnack` (**public** seit 19.08.2026, MIT), `main` synchron
 **Build/Tests:** grün (167 Tests), keine Warnungen

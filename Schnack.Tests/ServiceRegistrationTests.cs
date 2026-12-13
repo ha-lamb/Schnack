@@ -51,30 +51,29 @@ public class ServiceRegistrationTests
     // Warf der zweite Aufruf, uebersprang App.CleanupAndShutdown die Mutex-Freigabe und
     // Shutdown(0): Der Prozess lief unsichtbar weiter und blockierte jeden neuen Start.
 
-    private static ServiceCollection WhisperRegistrations()
+    private static ServiceCollection TranscriptionRegistrations()
     {
         var services = new ServiceCollection();
         services.AddSingleton(Mock.Of<ISettingsService>(s => s.Settings == new AppSettings()));
         services.AddSingleton(Mock.Of<IWhisperModelDownloadService>());
+        services.AddSingleton(Mock.Of<IParakeetModelDownloadService>());
         services.AddSingleton(Mock.Of<ILogger<WhisperLocalTranscriptionService>>());
-
-        // Wortgleich mit App.BuildServiceProvider.
-        services.AddSingleton<WhisperLocalTranscriptionService>();
-        services.AddSingleton<ITranscriptionService>(sp => sp.GetRequiredService<WhisperLocalTranscriptionService>());
-        services.AddSingleton<IWhisperWarmup>(sp => sp.GetRequiredService<WhisperLocalTranscriptionService>());
+        services.AddSingleton(Mock.Of<ILogger<ParakeetTranscriptionService>>());
+        App.AddTranscription(services);
         return services;
     }
 
     [Fact]
     public async Task DisposingTheProvider_DoesNotThrow_DespiteForwardedRegistrations()
     {
-        var provider = WhisperRegistrations().BuildServiceProvider();
+        var provider = TranscriptionRegistrations().BuildServiceProvider();
 
         // Alle drei Sichten aufloesen — erst dann steht die Instanz mehrfach in der
         // Entsorgungsliste des Containers.
         provider.GetRequiredService<WhisperLocalTranscriptionService>();
-        provider.GetRequiredService<ITranscriptionService>();
-        provider.GetRequiredService<IWhisperWarmup>();
+        provider.GetRequiredService<ParakeetTranscriptionService>();
+        Assert.IsType<SelectingTranscriptionService>(provider.GetRequiredService<ITranscriptionService>());
+        Assert.IsType<SelectingTranscriptionService>(provider.GetRequiredService<IWhisperWarmup>());
 
         await provider.DisposeAsync();
     }
@@ -82,7 +81,7 @@ public class ServiceRegistrationTests
     [Fact]
     public async Task DisposeAsync_IsIdempotent()
     {
-        await using var provider = WhisperRegistrations().BuildServiceProvider();
+        await using var provider = TranscriptionRegistrations().BuildServiceProvider();
         var service = provider.GetRequiredService<WhisperLocalTranscriptionService>();
 
         await service.DisposeAsync();

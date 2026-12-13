@@ -64,7 +64,7 @@
   <data name="Common_Close" xml:space="preserve"><value>Close</value></data>
   <data name="LivePreview_Smoothing" xml:space="preserve"><value>Smoothing…</value></data>
   <data name="Settings_LiveDictation" xml:space="preserve"><value>Live preview while dictating</value></data>
-  <data name="Settings_LiveDictationHint" xml:space="preserve"><value>Shows the recognized text at the bottom centre of the screen while you speak. Text is still inserted only at the end. Requires the graphics card; no preview when translating.</value></data>
+  <data name="Settings_LiveDictationHint" xml:space="preserve"><value>Shows the recognized text at the bottom centre of the screen while you speak. Text is still inserted only at the end. With Whisper this requires the graphics card; no preview when translating.</value></data>
 
   <data name="Language_German" xml:space="preserve"><value>German</value></data>
   <data name="Language_English" xml:space="preserve"><value>English</value></data>
@@ -192,4 +192,10 @@ Download it now?</value></data>
   <data name="Settings_MissingKeyNote" xml:space="preserve"><value>Without an API key for this service nothing is smoothed or translated.</value></data>
   <data name="Settings_ApiKey" xml:space="preserve"><value>API key:</value></data>
   <data name="Settings_RestoreClipboardOption" xml:space="preserve"><value>Restore previous contents</value></data>
+  <data name="Error_ParakeetModelMissingTitle" xml:space="preserve"><value>Parakeet model missing</value></data>
+  <data name="Error_ParakeetModelMissing" xml:space="preserve"><value>Download the Parakeet model in the settings.</value></data>
+  <data name="Settings_SpeechEngine" xml:space="preserve"><value>Engine:</value></data>
+  <data name="Settings_EngineWhisper" xml:space="preserve"><value>Whisper</value></data>
+  <data name="Settings_EngineParakeet" xml:space="preserve"><value>Parakeet Ultra</value></data>
+  <data name="Settings_ParakeetHint" xml:space="preserve"><value>Very fast even without a graphics card (download about 640 MB). Parakeet detects the language itself: the dictation language only affects smoothing and translation.</value></data>
 </root>
