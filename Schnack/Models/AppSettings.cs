@@ -33,6 +33,9 @@ public record AppSettings
     /// <summary>Maximale Ausgabelänge für OpenAI Chat (chat/completions max_tokens).</summary>
     public int OpenAiChatMaxTokens { get; init; } = 4096;
 
+    /// <summary>Lokale Spracherkennung. Die Whisper-Felder darunter gelten nur für Whisper.</summary>
+    public SpeechEngine SpeechEngine { get; init; } = SpeechEngine.Whisper;
+
     /// <summary>Whisper.net Modell-Dateiname ohne Präfix/Extension: large-v3-turbo, medium, base.</summary>
     public string WhisperModel { get; init; } = "large-v3-turbo";
 

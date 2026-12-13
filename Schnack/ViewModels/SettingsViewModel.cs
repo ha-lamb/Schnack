@@ -44,6 +44,9 @@ public class SettingsViewModel : INotifyPropertyChanged
     private readonly bool _baseWhisperPreload;
     private readonly bool _baseWhisperUseGpu;
     private readonly bool _baseLiveDictation;
+    private readonly SpeechEngine _baseSpeechEngine;
+    private readonly IParakeetModelDownloadService _parakeetDownloadService;
+    private SpeechEngine _speechEngine;
     private readonly string _baseHotkey;
     private readonly bool _baseRestoreClipboard;
     private readonly bool _basePreferClipboardFreeInsertion;
@@ -80,11 +83,13 @@ public class SettingsViewModel : INotifyPropertyChanged
     public SettingsViewModel(
         ISettingsService settingsService,
         ISecretService secretService,
-        IWhisperModelDownloadService downloadService)
+        IWhisperModelDownloadService downloadService,
+        IParakeetModelDownloadService parakeetDownloadService)
     {
         _settingsService = settingsService;
         _secretService = secretService;
         _downloadService = downloadService;
+        _parakeetDownloadService = parakeetDownloadService;
 
         LanguageOptions =
         [
@@ -104,6 +109,7 @@ public class SettingsViewModel : INotifyPropertyChanged
         _whisperPreload = s.WhisperPreload;
         _whisperUseGpu = s.WhisperUseGpu;
         _liveDictation = s.LiveDictation;
+        _speechEngine = s.SpeechEngine;
         _hotkey = s.Hotkey;
         _restoreClipboard = s.RestoreClipboard;
         _preferClipboardFreeInsertion = s.PreferClipboardFreeInsertion;
@@ -122,6 +128,7 @@ public class SettingsViewModel : INotifyPropertyChanged
         _baseWhisperPreload = _whisperPreload;
         _baseWhisperUseGpu = _whisperUseGpu;
         _baseLiveDictation = _liveDictation;
+        _baseSpeechEngine = _speechEngine;
         _baseHotkey = _hotkey;
         _baseRestoreClipboard = _restoreClipboard;
         _basePreferClipboardFreeInsertion = _preferClipboardFreeInsertion;
@@ -158,6 +165,7 @@ public class SettingsViewModel : INotifyPropertyChanged
         _whisperPreload != _baseWhisperPreload ||
         _whisperUseGpu != _baseWhisperUseGpu ||
         _liveDictation != _baseLiveDictation ||
+        _speechEngine != _baseSpeechEngine ||
         _hotkey != _baseHotkey ||
         _restoreClipboard != _baseRestoreClipboard ||
         _preferClipboardFreeInsertion != _basePreferClipboardFreeInsertion ||
@@ -277,6 +285,31 @@ public class SettingsViewModel : INotifyPropertyChanged
 
     // ── Spracherkennung ──────────────────────────────────────────────────
 
+    public bool IsWhisperEngine
+    {
+        get => _speechEngine == SpeechEngine.Whisper;
+        set { if (value) SpeechEngine = SpeechEngine.Whisper; }
+    }
+
+    public bool IsParakeetEngine
+    {
+        get => _speechEngine == SpeechEngine.Parakeet;
+        set { if (value) SpeechEngine = SpeechEngine.Parakeet; }
+    }
+
+    private SpeechEngine SpeechEngine
+    {
+        set
+        {
+            _speechEngine = value;
+            OnPropertyChanged(nameof(IsWhisperEngine));
+            OnPropertyChanged(nameof(IsParakeetEngine));
+            OnPropertyChanged(nameof(IsLiveDictationEnabled));
+            OnPropertyChanged(nameof(IsDirty));
+            UpdateWhisperDownloadStatus();
+        }
+    }
+
     public string WhisperModel
     {
         get => _whisperModel;
@@ -314,7 +347,7 @@ public class SettingsViewModel : INotifyPropertyChanged
     }
 
     /// <summary>Ohne GPU ist Whisper zu langsam für wiederholte Läufe — Schalter dann gesperrt.</summary>
-    public bool IsLiveDictationEnabled => _whisperUseGpu;
+    public bool IsLiveDictationEnabled => _whisperUseGpu || IsParakeetEngine;
 
     public string WhisperDownloadStatus
     {
@@ -398,6 +431,7 @@ public class SettingsViewModel : INotifyPropertyChanged
             WhisperPreload = _whisperPreload,
             WhisperUseGpu = _whisperUseGpu,
             LiveDictation = _liveDictation,
+            SpeechEngine = _speechEngine,
             Hotkey = _hotkey,
             RestoreClipboard = _restoreClipboard,
             PreferClipboardFreeInsertion = _preferClipboardFreeInsertion,
@@ -424,6 +458,7 @@ public class SettingsViewModel : INotifyPropertyChanged
         WhisperDownloadStatus = Strings.Settings_Downloading;
 
         var model = _whisperModel;
+        var parakeet = IsParakeetEngine;
         _ = Task.Run(async () =>
         {
             try
@@ -434,7 +469,10 @@ public class SettingsViewModel : INotifyPropertyChanged
                     WhisperDownloadStatus = Strings.Format(
                         nameof(Strings.Settings_DownloadingPercent), (p * 100).ToString("0"));
                 });
-                await _downloadService.DownloadModelAsync(model, progress);
+                if (parakeet)
+                    await _parakeetDownloadService.DownloadModelAsync(progress);
+                else
+                    await _downloadService.DownloadModelAsync(model, progress);
                 WhisperDownloadStatus = Strings.Settings_ModelDownloaded;
             }
             catch (Exception)
@@ -452,7 +490,10 @@ public class SettingsViewModel : INotifyPropertyChanged
     private void UpdateWhisperDownloadStatus()
     {
         if (_isDownloading) return;
-        WhisperDownloadStatus = _downloadService.IsModelDownloaded(_whisperModel)
+        var downloaded = IsParakeetEngine
+            ? _parakeetDownloadService.IsModelDownloaded()
+            : _downloadService.IsModelDownloaded(_whisperModel);
+        WhisperDownloadStatus = downloaded
             ? Strings.Settings_ModelPresent
             : Strings.Settings_ModelMissing;
     }

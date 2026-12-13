@@ -71,6 +71,19 @@
                         <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,14"
                                    Text="{x:Static loc:Strings.Settings_SpeechIntro}"/>
 
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Width="157" Style="{StaticResource FieldLabel}"
+                                       Text="{x:Static loc:Strings.Settings_SpeechEngine}"/>
+                            <RadioButton Content="{x:Static loc:Strings.Settings_EngineWhisper}"
+                                         IsChecked="{Binding IsWhisperEngine}" Margin="0,0,16,0"
+                                         VerticalAlignment="Center"/>
+                            <RadioButton Content="{x:Static loc:Strings.Settings_EngineParakeet}"
+                                         IsChecked="{Binding IsParakeetEngine}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10"
+                                   Text="{x:Static loc:Strings.Settings_ParakeetHint}"
+                                   Visibility="{Binding IsParakeetEngine, Converter={StaticResource BoolToVis}}"/>
+
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -81,9 +94,9 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource FieldLabel}"
+                            <TextBlock Visibility="{Binding IsWhisperEngine, Converter={StaticResource BoolToVis}}" Grid.Row="0" Grid.Column="0" Style="{StaticResource FieldLabel}"
                                        Text="{x:Static loc:Strings.Settings_WhisperModel}"/>
-                            <ComboBox Grid.Row="0" Grid.Column="1"
+                            <ComboBox Visibility="{Binding IsWhisperEngine, Converter={StaticResource BoolToVis}}" Grid.Row="0" Grid.Column="1"
                                       ItemsSource="{Binding WhisperModelOptions}"
                                       SelectedItem="{Binding WhisperModel}"/>
 
@@ -106,9 +119,9 @@
                         <TextBlock Style="{StaticResource Hint}" Margin="20,4,0,10"
                                    Text="{x:Static loc:Strings.Settings_WhisperPreloadHint}"/>
 
-                        <CheckBox Content="{x:Static loc:Strings.Settings_WhisperUseGpu}"
+                        <CheckBox Visibility="{Binding IsWhisperEngine, Converter={StaticResource BoolToVis}}" Content="{x:Static loc:Strings.Settings_WhisperUseGpu}"
                                   IsChecked="{Binding WhisperUseGpu}"/>
-                        <TextBlock Style="{StaticResource Hint}" Margin="20,4,0,0"
+                        <TextBlock Visibility="{Binding IsWhisperEngine, Converter={StaticResource BoolToVis}}" Style="{StaticResource Hint}" Margin="20,4,0,0"
                                    Text="{x:Static loc:Strings.Settings_WhisperUseGpuHint}"/>
 
                         <CheckBox Content="{x:Static loc:Strings.Settings_LiveDictation}"

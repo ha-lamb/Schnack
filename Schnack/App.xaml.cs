@@ -160,10 +160,12 @@ public partial class App : Application
 
         // Ohne Modell ist die App funktionslos — dieser Hinweis hat Vorrang vor dem
         // Glaettungs-Hinweis, weil Windows ohnehin nur den zuletzt gezeigten Ballon anzeigt.
-        if (!_serviceProvider.GetRequiredService<IWhisperModelDownloadService>()
-                .IsModelDownloaded(settings.WhisperModel))
+        if (!SelectedModelDownloaded(settings))
         {
-            _trayService.ShowBalloonTip(Strings.Error_WhisperModelMissingTitle, Strings.Error_WhisperModelMissing);
+            if (settings.SpeechEngine == SpeechEngine.Parakeet)
+                _trayService.ShowBalloonTip(Strings.Error_ParakeetModelMissingTitle, Strings.Error_ParakeetModelMissing);
+            else
+                _trayService.ShowBalloonTip(Strings.Error_WhisperModelMissingTitle, Strings.Error_WhisperModelMissing);
         }
         else if (settings.TextSmoothing && !secretService.HasKeyFor(settings.AiService))
         {
@@ -385,10 +387,11 @@ public partial class App : Application
             // Ebenso, wenn im Dialog erst ein Modell heruntergeladen wurde — sonst zahlte das
             // erste Diktat die Ladezeit.
             var modelNowAvailable = _serviceProvider != null && after != null &&
-                _serviceProvider.GetRequiredService<IWhisperModelDownloadService>()
-                    .IsModelDownloaded(after.WhisperModel);
+                SelectedModelDownloaded(after);
             var reloadNeeded = before != null && after != null &&
-                (before.WhisperModel != after.WhisperModel ||
+                (before.SpeechEngine != after.SpeechEngine ||
+                 (after.SpeechEngine == SpeechEngine.Parakeet && !before.Vocabulary.SequenceEqual(after.Vocabulary)) ||
+                 before.WhisperModel != after.WhisperModel ||
                  before.WhisperUseGpu != after.WhisperUseGpu ||
                  before.WhisperPreload != after.WhisperPreload);
             if (reloadNeeded || modelNowAvailable)
@@ -470,13 +473,9 @@ public partial class App : Application
         services.AddSingleton<IFloatingRecordUi, FloatingRecordUiService>();
         services.AddSingleton<ILivePreviewUi, LivePreviewUiService>();
         services.AddSingleton<IWhisperModelDownloadService, WhisperModelDownloadService>();
+        services.AddSingleton<IParakeetModelDownloadService, ParakeetModelDownloadService>();
 
-        // Spracherkennung: nur noch eine Implementierung, deshalb ohne Keyed DI.
-        // Die beiden Interfaces zeigen bewusst per Weiterleitung auf DIESELBE Instanz —
-        // zwei Registrierungen hiessen zwei Instanzen und damit das Modell doppelt im Speicher.
-        services.AddSingleton<WhisperLocalTranscriptionService>();
-        services.AddSingleton<ITranscriptionService>(sp => sp.GetRequiredService<WhisperLocalTranscriptionService>());
-        services.AddSingleton<IWhisperWarmup>(sp => sp.GetRequiredService<WhisperLocalTranscriptionService>());
+        AddTranscription(services);
 
         // Nachbearbeitung bleibt keyed: der Dienst ist zur Laufzeit umschaltbar, und ohne
         // Glaettung wird derselbe Auflösungsweg auf den Passthrough gelenkt.
@@ -496,6 +495,28 @@ public partial class App : Application
 
         return services.BuildServiceProvider();
     }
+
+    // Die Interfaces zeigen bewusst per Weiterleitung auf DIESELBEN Instanzen — zwei
+    // Registrierungen hiessen zwei Instanzen und damit ein Modell doppelt im Speicher.
+    internal static void AddTranscription(IServiceCollection services)
+    {
+        services.AddSingleton<WhisperLocalTranscriptionService>();
+        services.AddSingleton<ParakeetTranscriptionService>();
+        services.AddSingleton(sp =>
+        {
+            var whisper = sp.GetRequiredService<WhisperLocalTranscriptionService>();
+            var parakeet = sp.GetRequiredService<ParakeetTranscriptionService>();
+            return new SelectingTranscriptionService(
+                sp.GetRequiredService<ISettingsService>(), whisper, whisper, parakeet, parakeet);
+        });
+        services.AddSingleton<ITranscriptionService>(sp => sp.GetRequiredService<SelectingTranscriptionService>());
+        services.AddSingleton<IWhisperWarmup>(sp => sp.GetRequiredService<SelectingTranscriptionService>());
+    }
+
+    private bool SelectedModelDownloaded(AppSettings settings) =>
+        settings.SpeechEngine == SpeechEngine.Parakeet
+            ? _serviceProvider!.GetRequiredService<IParakeetModelDownloadService>().IsModelDownloaded()
+            : _serviceProvider!.GetRequiredService<IWhisperModelDownloadService>().IsModelDownloaded(settings.WhisperModel);
 
     private void CleanupAndShutdown()
     {

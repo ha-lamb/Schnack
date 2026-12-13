@@ -64,6 +64,12 @@ public static class Strings
     public static string Error_MissingOpenAiKey => Get(nameof(Error_MissingOpenAiKey));
     public static string Error_MissingAnthropicKeyTitle => Get(nameof(Error_MissingAnthropicKeyTitle));
     public static string Error_MissingAnthropicKey => Get(nameof(Error_MissingAnthropicKey));
+    public static string Error_ParakeetModelMissingTitle => Get(nameof(Error_ParakeetModelMissingTitle));
+    public static string Error_ParakeetModelMissing => Get(nameof(Error_ParakeetModelMissing));
+    public static string Settings_SpeechEngine => Get(nameof(Settings_SpeechEngine));
+    public static string Settings_EngineWhisper => Get(nameof(Settings_EngineWhisper));
+    public static string Settings_EngineParakeet => Get(nameof(Settings_EngineParakeet));
+    public static string Settings_ParakeetHint => Get(nameof(Settings_ParakeetHint));
     public static string Error_WhisperModelMissingTitle => Get(nameof(Error_WhisperModelMissingTitle));
     public static string Error_WhisperModelMissing => Get(nameof(Error_WhisperModelMissing));
     public static string Error_ApiKeyInvalidTitle => Get(nameof(Error_ApiKeyInvalidTitle));

@@ -17,7 +17,7 @@ Die vier Optionen sind intern die Kombinationen aus `DictationLanguage` × `Dict
 
 | Schicht | Wer | Privacy |
 |---------|-----|---------|
-| **Spracherkennung** | Whisper.net **lokal**, immer | nichts verlässt das Gerät |
+| **Spracherkennung** | **lokal**, immer: Whisper.net (Standard) oder Parakeet Ultra (`SpeechEngine`) | nichts verlässt das Gerät |
 | **Nachbearbeitung** (optional) | OpenAI `v1/chat/completions` **oder** Anthropic `v1/messages` | nur das Transkript geht an den gewählten Dienst |
 
 Eine Cloud-Spracherkennung gibt es nicht mehr — sie war mit Vulkan langsamer als lokal und weniger privat.
@@ -39,6 +39,7 @@ Dienst- und Glättungswechsel wirken ab dem nächsten Pipeline-Lauf ohne App-Neu
 - **Globaler Hotkey:** `NHotkey.Wpf` (Default `Ctrl+Alt+S`)
 - **Audio-Aufnahme:** `NAudio` (16 kHz mono PCM WAV)
 - **STT:** `Whisper.net` + `Whisper.net.Runtime` (CPU) + `Whisper.net.Runtime.Vulkan` (GPU, optional über `WhisperUseGpu`). Modelle in `%APPDATA%\Schnack\models\`, Download via `IWhisperModelDownloadService` aus `huggingface.co/ggerganov/whisper.cpp`.
+- **STT (wahlweise):** `org.k2fsa.sherpa.onnx` 2.0.4 (Apache 2.0, nur CPU) mit Parakeet Ultra INT8 (CC BY 4.0, Export `chrmongeau/sherpa-onnx-nemo-parakeet-ultra-int8`, Prüfsummen in `ParakeetModelDownloadService`).
 - **Nachbearbeitung (Claude):** `HttpClient` gegen Anthropic `v1/messages`. Kein Anthropic-SDK.
 - **Nachbearbeitung (OpenAI):** `HttpClient` gegen OpenAI `v1/chat/completions`. Gleiches Interface (`IPostProcessingService`).
 - **Installer + Auto-Update:** `Velopack` (NuGet) + `vpk` CLI. Updates via GitHub Releases.
@@ -114,7 +115,7 @@ Der Arbeitsbereich kommt bewusst vom Monitor unter dem Cursor (`MonitorFromPoint
 - `VelopackApp.Build().Run()` muss als allererster Aufruf in `Main` laufen, **vor** dem WPF-Bootstrap (verarbeitet Update-Hooks `--veloapp-*` ohne UI-Stack).
 - **Single-Instance-Mutex** (`Schnack.Singleton.{Environment.UserName}`): `ReleaseMutex()` immer in try-catch (Cross-Thread-Release wirft sonst).
 - **`CleanupAndShutdown`: Mutex-Freigabe und `Shutdown(0)` stehen in einem `finally`.** `ShutdownMode` ist `OnExplicitShutdown`; bleibt `Shutdown(0)` aus, läuft die Nachrichtenschleife weiter, obwohl das Tray-Symbol schon entsorgt ist — ein unsichtbarer Prozess, der den Mutex hält und jeden neuen Start abweist. Genau das passierte, als `DisposeAsync` des Whisper-Dienstes warf. **Hinter das Aufräumen gehört nie etwas, das werfen kann.**
-- **Weitergeleitete DI-Registrierungen entsorgen mehrfach.** `ITranscriptionService` und `IWhisperWarmup` zeigen per Fabrik auf dieselbe `WhisperLocalTranscriptionService`-Instanz (sonst läge das Modell doppelt im Speicher). Der Container erfasst jede realisierte Fabrik-Instanz einzeln und ruft `DisposeAsync` entsprechend mehrfach auf — die Methode ist deshalb per `Interlocked` gegen Zweitaufrufe gesperrt. Gilt für jeden Dienst, der so registriert wird.
+- **Weitergeleitete DI-Registrierungen entsorgen mehrfach.** `App.AddTranscription` leitet `ITranscriptionService` und `IWhisperWarmup` per Fabrik auf dieselbe `SelectingTranscriptionService`-Instanz (sonst läge das Modell doppelt im Speicher). Der Container erfasst jede realisierte Fabrik-Instanz einzeln und ruft `DisposeAsync` entsprechend mehrfach auf — die Methode ist deshalb per `Interlocked` gegen Zweitaufrufe gesperrt. Gilt für jeden Dienst, der so registriert wird.
 - **CI-Build:** `.github/workflows/release.yml` baut, testet und packt bei Push/PR; manuell mit `publish` veröffentlicht er den Release. Code-Signing über die SignPath Foundation wird beantragt (Vorbereitung 13.12.2026) und setzt diesen CI-Weg voraus — signiert wird nur, was dort gebaut wurde. Richtlinie im README („Code signing policy“), Datenschutz in `PRIVACY.md`.
 - Vor `ApplyUpdatesAndRestart` feuert `IUpdateService.BeforeApplyRestart` — `App` gibt dort den Mutex frei, sonst blockiert die neu gestartete Instanz.
 - **Update-Quelle:** `VelopackUpdateService.RepoUrl` (Konstante) → `https://github.com/ha-lamb/Schnack`. Das Repo ist seit 08/2026 **public** — der anonyme Update-Check funktioniert. Würde es wieder privat gestellt, schlüge der Check still fehl (nur Warning-Log).
@@ -161,6 +162,13 @@ Der Arbeitsbereich kommt bewusst vom Monitor unter dem Cursor (`MonitorFromPoint
   Liegt jedes Segment unter der Schwelle, bleibt der Text **leer**. Das meldet der Orchestrator als „keine Sprache erkannt" — ehrlicher, als erfundenen Text einzufügen.
 - **Whisper übersetzt nicht** — bewusste Entscheidung, nicht Unvermögen der Bibliothek. Zwei gemessene Gründe: `large-v3-turbo` (das Standardmodell) ignoriert das Translate-Flag und liefert still die Quellsprache, während dieselbe Aufnahme mit `base` sauber übersetzt; und Whisper kann grundsätzlich **nur ins Englische**. Eine Übersetzungsoption, die je nach Modell wirkt oder nicht und nur in eine Richtung geht, ist schlechter als keine. Übersetzt wird deshalb ausschließlich vom KI-Dienst.
 
+### Parakeet Ultra
+
+- `SelectingTranscriptionService` wählt je Aufruf nach `AppSettings.SpeechEngine`; der Orchestrator merkt davon nichts. Es gibt kurzes Audio (unter 0,3 s) leer zurück — Whisper stürzte auf leerem Audio nativ ab (0xC0000005).
+- **Gemessen (13.12.2026):** 14,7 s Audio auf CPU in ca. 0,3 s (Whisper CPU 6,4 s). Stille und Rauschen ergeben keinen Text, deshalb kein `SegmentFilter`.
+- **Vokabular** läuft über Hotwords (`modified_beam_search`, Gewichtung 4; 1,5 und 2,5 treffen weniger). Ein einziger nicht kodierbarer Begriff schaltet in sherpa-onnx das **gesamte** Vokabular ab, deshalb filtert `ParakeetVocabulary`.
+- **Die Diktiersprache wirkt nicht:** das Modell erkennt die Sprache selbst und nimmt keine Vorgabe an.
+
 ### Nachbearbeitung: Regeln in den System-Teil, Temperatur auf 0
 
 Beides zusammen entscheidet darüber, ob geglättet oder umgeschrieben wird — im Alltagsgebrauch fiel auf, dass der Text zunehmend inhaltlich abwich.
@@ -178,7 +186,7 @@ Spezifikation: `docs/specs/2026-12-13-live-vorschau.md`. Vorbild war Handy, das 
 
 - **Kein Streaming.** Whisper.net hat keine Streaming-API. `Services/Internal/LiveTranscriptionLoop.cs` rechnet alle 1,5 s die **ganze** bisherige Aufnahme neu (`IRecordingService.SnapshotSamples` → `ITranscriptionService.TranscribeSamplesAsync`). Jeder Lauf wird abgewartet, es laufen nie zwei gleichzeitig.
 - **Eingefügt wird weiter nur am Ende,** aus einem frischen Lauf über die WAV-Datei. Der Live-Stand wird verworfen. Vor dem Endlauf bricht der Orchestrator die Schleife ab und **wartet sie ab**, sonst rechneten beide gleichzeitig auf der GPU.
-- **Wann:** `LivePreviewPolicy.IsActive` = Schalter `LiveDictation` und `WhisperUseGpu` und effektiver Modus Korrektur. Auf CPU wären wiederholte Läufe zu langsam; in Übersetzungs-Modi zeigte die Vorschau die falsche Sprache.
+- **Wann:** `LivePreviewPolicy.IsActive` = Schalter `LiveDictation` und (`WhisperUseGpu` oder Parakeet) und effektiver Modus Korrektur. Mit Whisper auf CPU wären wiederholte Läufe zu langsam; in Übersetzungs-Modi zeigte die Vorschau die falsche Sprache.
 - **Fenster:** `LivePreviewWindow` mit `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT` — kein Fokus, Klicks gehen durch. Lage über `LivePreviewPlacement` unten mittig auf dem Monitor des Zielfensters. Schnack ist system-DPI-aware, deshalb wird `rcWork` durch die eigene DPI-Skalierung geteilt.
 - **Logs:** Live-Läufe loggen nur auf Debug-Ebene und nie Text — sonst entstünde alle 1,5 s ein Info-Eintrag.
 
@@ -246,9 +254,9 @@ C:\Dropbox\Cowork\Schnack\
 │  │  ├─ ILocalizationService / LocalizationService       Sprachwechsel zur Laufzeit
 │  │  ├─ ITrayService / TrayService
 │  │  ├─ IRecordingService / NAudioRecordingService
-│  │  ├─ ITranscriptionService  → WhisperLocalTranscriptionService (einzige Implementierung)
+│  │  ├─ ITranscriptionService  → SelectingTranscriptionService → Whisper- | ParakeetTranscriptionService
 │  │  ├─ IPostProcessingService → OpenAiChatService | ClaudeService | PassthroughPostProcessingService
-│  │  ├─ IWhisperWarmup         Vorladen, nur von WhisperLocalTranscriptionService implementiert
+│  │  ├─ IWhisperWarmup         Vorladen, von den drei Erkennungsdiensten implementiert
 │  │  ├─ ITextInsertionService / TextInsertionService
 │  │  ├─ IHotkeyService / HotkeyService
 │  │  ├─ ISettingsService / JsonSettingsService

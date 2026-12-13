@@ -6,7 +6,7 @@ Die Spracherkennung läuft **vollständig auf deinem Rechner**. Ohne Zugangsschl
 
 | Schicht | Wer | Privacy |
 |---------|-----|---------|
-| **Spracherkennung** | Whisper lokal (Whisper.net) — immer | nichts verlässt das Gerät |
+| **Spracherkennung** | lokal — Whisper (Standard) oder Parakeet Ultra | nichts verlässt das Gerät |
 | **Nachbearbeitung** (optional) | OpenAI **oder** Anthropic Claude | nur das Transkript geht an den gewählten Dienst |
 
 Wer möchte, legt einen API-Schlüssel für OpenAI oder Claude ab und schaltet **„Text glätten"** ein. Dann übernimmt ein Sprachmodell Zeichensetzung, Füllwörter und auf Wunsch die Übersetzung zwischen Deutsch und Englisch. Ohne Schlüssel wird der Rohtext der Erkennung eingefügt — der ist bereits interpunktiert und in den meisten Fällen brauchbar.
@@ -93,7 +93,7 @@ Die beiden Übersetzungsrichtungen erscheinen nur bei eingeschalteter Glättung 
 
 Drei Reiter:
 
-- **Spracherkennung** — Whisper-Modell, Download-Status, Modell beim Start vorladen, Grafikkarte nutzen, Vokabular.
+- **Spracherkennung** — Erkennung (Whisper oder Parakeet Ultra), Whisper-Modell, Download-Status, Modell beim Start vorladen, Grafikkarte nutzen, Vokabular.
 - **Nachbearbeitung** — „Text glätten" ein- und ausschalten, KI-Dienst wählen (OpenAI oder Claude), dessen Modell und den Zugangsschlüssel.
 - **Bedienung** — Oberflächensprache, Hotkey, Mikrofon, Zwischenablage-Verhalten, ausführliches Log.
 
@@ -129,6 +129,7 @@ Wortgleiches Transkript, Faktor 23. Ob es hilft, hängt vom Grafiktreiber ab —
 | `uiLanguage` | Windows-Sprache | Sprache der Oberfläche: `de` oder `en` |
 | `dictationLanguage` | Windows-Sprache | Gesprochene Sprache: `de` oder `en` |
 | `defaultMode` | `correct` | `correct` oder `translate` — zusammen mit `dictationLanguage` ergibt das die vier Diktat-Modi |
+| `speechEngine` | `whisper` | `whisper` oder `parakeet` |
 | `whisperModel` | `large-v3-turbo` | Lokales Whisper-Modell |
 | `whisperUseGpu` | `false` | Grafikkarte (Vulkan) für die Erkennung nutzen |
 | `whisperPreload` | `true` | Modell beim Start vorladen |
@@ -148,6 +149,10 @@ Logs: `%APPDATA%\Schnack\logs\schnack-<datum>.log`, sieben Tage Aufbewahrung.
 **Hotkey reagiert nicht?** Meist ist die Kombination schon belegt — anderes Programm beenden oder in den Einstellungen einen anderen Hotkey wählen.
 
 ---
+
+## Parakeet Ultra
+
+Unter *Einstellungen → Spracherkennung* wählbar, Download ca. 640 MB. Sehr schnell auch ohne Grafikkarte. Parakeet erkennt die Sprache selbst; das Vokabular wirkt schwächer als bei Whisper.
 
 ## Vokabular
 
@@ -179,7 +184,7 @@ Der Update-Check sendet einen anonymen HTTPS-Request an `github.com/ha-lamb/Schn
 
 Vollständige Datenschutzerklärung: [PRIVACY.md](PRIVACY.md).
 
-- **Audio verlässt das Gerät nie.** Die Spracherkennung läuft vollständig lokal über Whisper.net.
+- **Audio verlässt das Gerät nie.** Die Spracherkennung läuft vollständig lokal (Whisper.net oder sherpa-onnx).
 - **Mit eingeschalteter Glättung** geht das Transkript an den gewählten Dienst (OpenAI oder Anthropic) — die Aufnahme selbst nicht.
 - **Ohne Glättung** arbeitet Schnack vollständig offline; es verlässt nichts das Gerät.
 - Logs enthalten keine Transkripte, keine Zugangsschlüssel, keine Audiodaten.
@@ -223,6 +228,7 @@ Vorausgesetzt wird das [.NET 10 SDK](https://dotnet.microsoft.com/download/dotne
 | NHotkey.Wpf | MIT | Globaler Hotkey |
 | NAudio | MIT | Audio-Aufnahme |
 | Whisper.net (+ Runtime, Runtime.Vulkan) | MIT | Lokale Spracherkennung, wahlweise auf der Grafikkarte |
+| org.k2fsa.sherpa.onnx | Apache 2.0 | Lokale Spracherkennung mit Parakeet |
 | Velopack | MIT | Installer und Auto-Update |
 | Microsoft.Extensions.* | MIT | Dependency Injection, Logging, HTTP |
 | Serilog.* | Apache 2.0 | Logging in Dateien |
@@ -230,6 +236,8 @@ Vorausgesetzt wird das [.NET 10 SDK](https://dotnet.microsoft.com/download/dotne
 ---
 
 ## Lizenz
+
+Das optional ladbare Modell „Parakeet Ultra“ (Moondream) auf Basis von NVIDIA Parakeet TDT 0.6B v3 steht unter CC BY 4.0.
 
 [MIT](LICENSE).
 

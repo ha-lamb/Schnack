@@ -1,6 +1,6 @@
 using System.Net.Http;
 using Microsoft.Extensions.Logging;
-using Schnack.Services;
+using Schnack.Services.Internal;
 
 namespace Schnack.Services;
 
@@ -56,36 +56,7 @@ public sealed class WhisperModelDownloadService : IWhisperModelDownloadService
         _logger.LogInformation("Downloading Whisper model {Model} from {Url}", modelName, url);
 
         using var client = _httpClientFactory.CreateClient();
-        using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
-        response.EnsureSuccessStatusCode();
-
-        var totalBytes = response.Content.Headers.ContentLength ?? -1L;
-        var tmpPath = destPath + ".tmp";
-
-        try
-        {
-            await using var src = await response.Content.ReadAsStreamAsync(ct);
-            await using var dest = new FileStream(tmpPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920);
-
-            var buffer = new byte[81920];
-            long downloaded = 0;
-            int read;
-            while ((read = await src.ReadAsync(buffer, ct)) > 0)
-            {
-                await dest.WriteAsync(buffer.AsMemory(0, read), ct);
-                downloaded += read;
-                if (totalBytes > 0)
-                    progress?.Report((double)downloaded / totalBytes);
-            }
-        }
-        catch
-        {
-            if (File.Exists(tmpPath))
-                File.Delete(tmpPath);
-            throw;
-        }
-
-        File.Move(tmpPath, destPath, overwrite: true);
+        await FileDownload.ToFileAsync(client, url, destPath, sha256: null, progress, ct);
         _logger.LogInformation("Whisper model {Model} downloaded to {Path}", modelName, destPath);
     }
 }

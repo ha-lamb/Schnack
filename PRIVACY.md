@@ -14,7 +14,7 @@ Schnack connects to other systems only in these cases:
 |---|---|---|---|
 | 1 | OpenAI (`api.openai.com`) or Anthropic (`api.anthropic.com`) | Only if you enter an API key and turn on "Text glätten" (text smoothing). You choose the service. | The transcript of each dictation and your vocabulary list, together with your API key. No audio. The privacy policy of the service you chose applies: [OpenAI](https://openai.com/policies/privacy-policy), [Anthropic](https://www.anthropic.com/legal/privacy). |
 | 2 | GitHub (`github.com/ha-lamb/Schnack`) | Update check at startup and when you click "Check for updates"; download when you install an update. | An anonymous HTTPS request. No personal data. [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). |
-| 3 | Hugging Face (`huggingface.co`) | Only when you click "Download" for a Whisper model in the settings. | An anonymous HTTPS request for the model file. [Hugging Face privacy policy](https://huggingface.co/privacy). |
+| 3 | Hugging Face (`huggingface.co`) | Only when you click "Download" for a speech model (Whisper or Parakeet) in the settings. | An anonymous HTTPS request for the model file. [Hugging Face privacy policy](https://huggingface.co/privacy). |
 
 With text smoothing turned off, Schnack sends no dictation content anywhere and works offline (apart from the update check).
 
@@ -34,7 +34,7 @@ Schnack verbindet sich nur in diesen Fällen mit anderen Systemen:
 |---|---|---|---|
 | 1 | OpenAI (`api.openai.com`) oder Anthropic (`api.anthropic.com`) | Nur wenn du einen API-Schlüssel hinterlegst und „Text glätten“ einschaltest. Den Dienst wählst du selbst. | Das Transkript jedes Diktats und deine Vokabelliste, zusammen mit deinem Schlüssel. Kein Audio. Es gilt die Datenschutzerklärung des gewählten Dienstes: [OpenAI](https://openai.com/policies/privacy-policy), [Anthropic](https://www.anthropic.com/legal/privacy). |
 | 2 | GitHub (`github.com/ha-lamb/Schnack`) | Update-Prüfung beim Start und auf Klick; Download beim Installieren eines Updates. | Eine anonyme HTTPS-Anfrage, keine persönlichen Daten. |
-| 3 | Hugging Face (`huggingface.co`) | Nur wenn du in den Einstellungen ein Whisper-Modell herunterlädst. | Eine anonyme HTTPS-Anfrage nach der Modelldatei. |
+| 3 | Hugging Face (`huggingface.co`) | Nur wenn du in den Einstellungen ein Sprachmodell (Whisper oder Parakeet) herunterlädst. | Eine anonyme HTTPS-Anfrage nach der Modelldatei. |
 
 Mit ausgeschalteter Glättung sendet Schnack keine Diktatinhalte und arbeitet offline, abgesehen von der Update-Prüfung.
 
