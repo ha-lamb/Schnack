@@ -89,6 +89,7 @@
   <data name="Balloon_MicErrorTitle" xml:space="preserve"><value>Microphone error</value></data>
   <data name="Balloon_MicErrorStart" xml:space="preserve"><value>Recording could not be started. Please check the settings.</value></data>
   <data name="Balloon_AlreadyRunning" xml:space="preserve"><value>Schnack is already running</value></data>
+  <data name="Balloon_RawTextInserted" xml:space="preserve"><value>Raw text inserted.</value></data>
 
   <data name="Error_MicTimeoutTitle" xml:space="preserve"><value>Microphone not responding</value></data>
   <data name="Error_MicTimeout" xml:space="preserve"><value>Check the microphone – the connection or driver was interrupted.</value></data>

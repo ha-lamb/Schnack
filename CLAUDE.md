@@ -195,6 +195,9 @@ Beides zusammen entscheidet darüber, ob geglättet oder umgeschrieben wird — 
 
 ### Fehlerbehandlung
 
+- **Ein Diktat geht nicht verloren.** Scheitert die Nachbearbeitung (Netz, Timeout, 401/429, leere Antwort), fügt der Orchestrator den Rohtext ein und nennt den Grund. Ein `OperationCanceledException` zählt nur dann als Abbruch, wenn das eigene `CancellationToken` ausgelöst hat — HTTP-Timeouts kommen als `TaskCanceledException`.
+- **Kein Strg+V ins falsche Fenster.** Kommt das Zielfenster nicht in den Vordergrund, bleibt der Text in der Zwischenablage und es erscheint die Meldung.
+- **Dialoge öffnen Einstellungen nur über `App.OnSettingsRequested`** — nur dort ziehen Hotkey, Sprache, Tray-Menü und Vorladen nach.
 - Fehler mit eigener Nutzermeldung werden als `SchnackException` mit `SchnackError`-Code geworfen (`Models/SchnackError.cs`); der `DictationOrchestrator` übersetzt den Code in einen Balloon.
 - **Niemals** Fehler über Exception-Texte zuordnen — das brach bei der Übersetzung still. Exception-Messages sind englisch und rein für Logs.
 

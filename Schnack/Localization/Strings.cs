@@ -50,6 +50,7 @@ public static class Strings
     public static string Balloon_MicErrorTitle => Get(nameof(Balloon_MicErrorTitle));
     public static string Balloon_MicErrorStart => Get(nameof(Balloon_MicErrorStart));
     public static string Balloon_AlreadyRunning => Get(nameof(Balloon_AlreadyRunning));
+    public static string Balloon_RawTextInserted => Get(nameof(Balloon_RawTextInserted));
 
     public static string Error_MicTimeoutTitle => Get(nameof(Error_MicTimeoutTitle));
     public static string Error_MicTimeout => Get(nameof(Error_MicTimeout));

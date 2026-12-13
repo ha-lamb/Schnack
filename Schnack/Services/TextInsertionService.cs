@@ -115,32 +115,13 @@ public sealed class TextInsertionService : ITextInsertionService
             throw;
         }
 
-        uint targetThreadId = Win32.GetWindowThreadProcessId(targetHwnd, out _);
-        uint currentThreadId = Win32.GetCurrentThreadId();
-        bool attached = false;
+        // Strg+V ins falsche Fenster wäre schlimmer als gar nicht einfügen: der Text bleibt
+        // dann in der Zwischenablage (keine Wiederherstellung) und der Nutzer bekommt die Meldung.
+        if (!await TryFocusWindowAsync(targetHwnd, ct))
+            throw new SchnackException(SchnackError.NoTargetWindow,
+                "Target window not in foreground; text left in clipboard");
 
-        if (targetThreadId != 0 && targetThreadId != currentThreadId)
-            attached = Win32.AttachThreadInput(currentThreadId, targetThreadId, true);
-
-        try
-        {
-            bool fgResult = Win32.SetForegroundWindow(targetHwnd);
-
-            if (!fgResult)
-                _logger.LogWarning("SetForegroundWindow failed — text is in clipboard, please paste manually (Ctrl+V)");
-
-            await Task.Delay(ForegroundSettleDelayMs, ct);
-
-            nint fgAfter = Win32.GetForegroundWindow();
-            _logger.LogDebug("Paste path: SendInput Ctrl+V, fgMatchAfterDelay {FgMatch}", fgAfter == targetHwnd);
-
-            SendCtrlVScanCodes();
-        }
-        finally
-        {
-            if (attached)
-                Win32.AttachThreadInput(currentThreadId, targetThreadId, false);
-        }
+        SendCtrlVScanCodes();
 
         if (_settings.Settings.RestoreClipboard && previousClipboard != null)
         {

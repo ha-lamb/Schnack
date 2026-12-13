@@ -186,6 +186,40 @@ public class DictationOrchestratorTests
         _tray.Verify(t => t.ShowBalloonTip("Fehler", It.IsAny<string>()), Times.Once);
     }
 
+    // Ein Fehler in der Nachbearbeitung darf das Diktat nicht kosten: Rohtext einfügen und melden.
+    public static TheoryData<Exception?, string> PostProcessingFailures() => new()
+    {
+        { new HttpRequestException("offline"), Strings.Error_Network },
+        { new TaskCanceledException("timeout"), Strings.Error_Network },
+        { new SchnackException(SchnackError.RateLimit, "429"), Strings.Error_RateLimit },
+        { new InvalidOperationException("bad response"), Strings.Error_Generic },
+        { null, Strings.Error_EmptyResponse }   // Dienst antwortet, aber ohne Text
+    };
+
+    [Theory]
+    [MemberData(nameof(PostProcessingFailures))]
+    public async Task Pipeline_PostProcessingFails_InsertsRawTranscriptAndSaysWhy(Exception? failure, string reason)
+    {
+        _recording.Setup(r => r.StopRecording()).Returns("nonexistent-rec.wav");
+        _transcription.Setup(t => t.TranscribeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("mein diktat");
+        var call = _postProcessing.Setup(p =>
+            p.ProcessAsync(It.IsAny<string>(), It.IsAny<DictationMode>(), It.IsAny<CancellationToken>()));
+        if (failure == null)
+            call.ReturnsAsync(new ClaudeProcessResult("  ", false));
+        else
+            call.ThrowsAsync(failure);
+        var sut = CreateSut();
+
+        await sut.ToggleRecordingAsync(123);
+        await sut.ToggleRecordingAsync(123);
+
+        _textInsertion.Verify(t => t.InsertTextAsync((nint)123, "mein diktat", It.IsAny<CancellationToken>()), Times.Once);
+        _tray.Verify(t => t.ShowBalloonTip(
+            It.IsAny<string>(), $"{reason} {Strings.Balloon_RawTextInserted}"), Times.Once);
+        Assert.Equal(RecordingState.Idle, sut.State);
+    }
+
     [Fact]
     public async Task Toggle_WhileProcessing_IsIgnored()
     {

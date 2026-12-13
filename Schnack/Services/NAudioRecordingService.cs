@@ -31,26 +31,47 @@ public sealed class NAudioRecordingService : IRecordingService
         Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
 
         _currentFilePath = filePath;
-        _waveIn = new WaveInEvent
+        try
         {
-            WaveFormat = new WaveFormat(16000, 16, 1),
-            DeviceNumber = _settings.Settings.MicrophoneDeviceId ?? -1
-        };
+            _waveIn = new WaveInEvent
+            {
+                WaveFormat = new WaveFormat(16000, 16, 1),
+                DeviceNumber = _settings.Settings.MicrophoneDeviceId ?? -1
+            };
 
-        _writer = new WaveFileWriter(filePath, _waveIn.WaveFormat);
-        _waveIn.DataAvailable += OnDataAvailable;
-        _waveIn.RecordingStopped += OnRecordingStopped;
-        _waveIn.StartRecording();
+            _writer = new WaveFileWriter(filePath, _waveIn.WaveFormat);
+            _waveIn.DataAvailable += OnDataAvailable;
+            _waveIn.RecordingStopped += OnRecordingStopped;
+            _waveIn.StartRecording();
+        }
+        catch
+        {
+            // Sonst bliebe _waveIn gesetzt und jeder weitere Start scheiterte bis zum Neustart.
+            var waveIn = _waveIn;
+            Release();
+            waveIn?.Dispose();
+            File.Delete(filePath);
+            throw;
+        }
 
         _logger.LogInformation("Recording started");
     }
 
     public string StopRecording()
     {
-        if (_waveIn == null || _currentFilePath == null)
+        if (_currentFilePath == null)
             throw new InvalidOperationException("Not recording");
 
         var path = _currentFilePath;
+
+        // Gerät während der Aufnahme abgezogen: NAudio hat schon gestoppt und die Datei
+        // geschlossen — das bis dahin Gesprochene wird verarbeitet.
+        if (_waveIn == null)
+        {
+            _currentFilePath = null;
+            return path;
+        }
+
         _stopTcs = new TaskCompletionSource<string>();
 
         if (_settings.Settings.DebugLogging)
@@ -65,6 +86,8 @@ public sealed class NAudioRecordingService : IRecordingService
         if (!_stopTcs.Task.Wait(TimeSpan.FromSeconds(5)))
         {
             _logger.LogError("Recording stop timeout after 5s — NAudio did not signal completion");
+            // Gerät aufgeben, ohne es zu entsorgen: Dispose könnte im hängenden Treiber blockieren.
+            Release();
             throw new SchnackException(SchnackError.MicrophoneStopTimeout,
                 "NAudio did not signal RecordingStopped within 5s");
         }
@@ -72,7 +95,21 @@ public sealed class NAudioRecordingService : IRecordingService
         if (_settings.Settings.DebugLogging)
             _logger.LogDebug("StopRecording: Wait beendet, thread {Thread}", Environment.CurrentManagedThreadId);
 
+        _currentFilePath = null;
         return path;
+    }
+
+    private void Release()
+    {
+        if (_waveIn != null)
+        {
+            _waveIn.DataAvailable -= OnDataAvailable;
+            _waveIn.RecordingStopped -= OnRecordingStopped;
+        }
+        _writer?.Dispose();
+        _writer = null;
+        _waveIn = null;
+        _currentFilePath = null;
     }
 
     private void OnDataAvailable(object? sender, WaveInEventArgs e)

@@ -167,7 +167,21 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
             var effectiveMode = smoothing
                 ? DictationChoice.FromSettings(settings).Mode
                 : DictationMode.Correct;
-            var result = await postProcessingService.ProcessAsync(transcript, effectiveMode, ct);
+            ClaudeProcessResult result;
+            (string Title, string Message)? fallback = null;
+            try
+            {
+                result = await postProcessingService.ProcessAsync(transcript, effectiveMode, ct);
+                if (string.IsNullOrWhiteSpace(result.Text))
+                    throw new SchnackException(SchnackError.EmptyApiResponse, "Post-processing returned no text");
+            }
+            // Ein Timeout kommt als TaskCanceledException; nur ct selbst bedeutet echten Abbruch.
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                _logger.LogWarning("Post-processing failed, inserting raw text: {Type}", ex.GetType().Name);
+                result = new ClaudeProcessResult(transcript, false);
+                fallback = DescribeError(ex);
+            }
             _logger.LogDebug("Post-processing finished in {Ms} ms",
                 (long)Stopwatch.GetElapsedTime(phaseStarted).TotalMilliseconds);
 
@@ -183,28 +197,24 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
             }
             await _textInsertionService.InsertTextAsync(_cachedTargetHwnd, result.Text, ct);
 
-            if (result.IsPossiblyTruncated)
-            {
+            // Erst nach dem Einfügen melden — Windows zeigt nur den zuletzt gesendeten Ballon.
+            if (fallback is { } failed)
+                _trayService.ShowBalloonTip(failed.Title, $"{failed.Message} {Strings.Balloon_RawTextInserted}");
+            else if (result.IsPossiblyTruncated)
                 _trayService.ShowBalloonTip(Strings.Balloon_HintTitle, Strings.Balloon_Truncated);
-            }
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             _logger.LogInformation("Pipeline cancelled");
         }
-        catch (SchnackException ex)
-        {
-            _logger.LogWarning("Pipeline error: {Code}", ex.Code);
-            ShowErrorBalloon(ex.Code);
-        }
-        catch (HttpRequestException)
-        {
-            _trayService.ShowBalloonTip(Strings.Error_NetworkTitle, Strings.Error_Network);
-        }
         catch (Exception ex)
         {
-            _logger.LogError(ex.GetType().Name + ": Pipeline error");
-            _trayService.ShowBalloonTip(Strings.Error_GenericTitle, Strings.Error_Generic);
+            if (ex is SchnackException schnack)
+                _logger.LogWarning("Pipeline error: {Code}", schnack.Code);
+            else
+                _logger.LogError(ex.GetType().Name + ": Pipeline error");
+            var (title, message) = DescribeError(ex);
+            _trayService.ShowBalloonTip(title, message);
         }
         finally
         {
@@ -255,9 +265,9 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
         _trayService.ShowBalloonTip(Strings.Balloon_AppTitle, Strings.Balloon_NoSmoothingWithoutKey);
     }
 
-    private void ShowErrorBalloon(SchnackError code)
+    private static (string Title, string Message) DescribeError(Exception ex) => ex switch
     {
-        var (title, message) = code switch
+        SchnackException s => s.Code switch
         {
             SchnackError.MicrophoneStopTimeout => (Strings.Error_MicTimeoutTitle, Strings.Error_MicTimeout),
             SchnackError.NoTargetWindow => (Strings.Error_NoTargetWindowTitle, Strings.Error_NoTargetWindow),
@@ -268,9 +278,12 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
             SchnackError.RateLimit => (Strings.Error_RateLimitTitle, Strings.Error_RateLimit),
             SchnackError.EmptyApiResponse => (Strings.Error_GenericTitle, Strings.Error_EmptyResponse),
             _ => (Strings.Error_GenericTitle, Strings.Error_Generic)
-        };
-        _trayService.ShowBalloonTip(title, message);
-    }
+        },
+        // Ohne StatusCode kam keine Antwort an; TaskCanceledException ist hier ein Timeout.
+        HttpRequestException { StatusCode: null } or TaskCanceledException =>
+            (Strings.Error_NetworkTitle, Strings.Error_Network),
+        _ => (Strings.Error_GenericTitle, Strings.Error_Generic)
+    };
 
     public void Dispose()
     {

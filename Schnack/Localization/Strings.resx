@@ -89,6 +89,7 @@
   <data name="Balloon_MicErrorTitle" xml:space="preserve"><value>Mikrofon-Fehler</value></data>
   <data name="Balloon_MicErrorStart" xml:space="preserve"><value>Aufnahme konnte nicht gestartet werden. Einstellungen prüfen.</value></data>
   <data name="Balloon_AlreadyRunning" xml:space="preserve"><value>Schnack läuft bereits</value></data>
+  <data name="Balloon_RawTextInserted" xml:space="preserve"><value>Rohtext eingefügt.</value></data>
 
   <data name="Error_MicTimeoutTitle" xml:space="preserve"><value>Mikrofon antwortet nicht</value></data>
   <data name="Error_MicTimeout" xml:space="preserve"><value>Mikrofon prüfen – Verbindung oder Treiber wurde unterbrochen.</value></data>

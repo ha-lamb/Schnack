@@ -250,6 +250,7 @@ public partial class App : Application
         try
         {
             var window = _serviceProvider!.GetRequiredService<FirstRunWindow>();
+            window.SettingsRequested += OnSettingsRequested;
             window.ShowDialog();
         }
         catch (Exception ex)

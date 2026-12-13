@@ -53,9 +53,23 @@ Lehre fürs nächste Mal: Erst reproduzieren, dann reparieren. Digitale Stille u
 - **Turbo-Modelle übersetzen nicht.** `large-v3-turbo` ignoriert das Translate-Flag und liefert still die Quellsprache, während dieselbe Aufnahme mit `base` sauber übersetzt. Zusammen mit der Einschränkung, dass Whisper ohnehin nur ins Englische übersetzen kann, war das der Grund, die Übersetzung ganz dem KI-Dienst zu überlassen.
 - **`SettingsViewModel.SaveSettings` darf `DictationLanguage` und `DefaultMode` nicht schreiben.** Sonst überschriebe jedes Speichern im Dialog die Tray-Wahl mit dem Stand vom Öffnen. Am laufenden Programm gegengeprüft.
 
+### Fünf Fehler aus der Code-Analyse behoben (13.12.2026, noch nicht released)
+
+Rohtext statt Verlust bei Fehlern der Nachbearbeitung (auch Timeout, vorher stumm) · Mikrofon-Startfehler sperrt die Aufnahme nicht mehr bis zum Neustart · kein Strg+V mehr ins falsche Fenster · Einstellungen aus dem Willkommensdialog wirken sofort. 173 Tests grün. **Noch am laufenden Programm zu prüfen:** Einfügen über die Zwischenablage, Willkommensdialog, Mikrofon während der Aufnahme abziehen.
+
 ## Offene Punkte
 
-Keine Feature-Wünsche offen. Was an technischen Punkten bewusst liegen bleibt:
+Aus der Analyse vom 13.12.2026 noch offen:
+
+- Neuere OpenAI-Modelle lehnen vermutlich `max_tokens` und `temperature: 0` ab (nicht live getestet).
+- `settings.json` wird nicht atomar geschrieben; eine kaputte Datei wird still mit Standardwerten überschrieben.
+- Schließen-X im Einstellungsfenster: `Close()` in `OnClosing` wirft.
+- Einstellungen mehrfach zu öffnen; Download nicht abbrechbar.
+- Über-Dialog, Glättungs-Hinweis und README beschreiben die Glättung bzw. die Schichten falsch.
+- Keine Regelsätze für `main`/`v*`, keine CI, `build-release.ps1` ohne `dotnet test`.
+- Kleineres: Knopf-Drag bei Skalierung, Netzfehler ohne Retry, Mikrofon als Index gespeichert, toter Code.
+
+Älteres, bewusst liegengelassen:
 
 - **Kein Rückschritt auf ältere Versionen.** Nach der Schema-4-Migration kennt eine ältere Schnack-Version das Feld `aiService` nicht und fiele auf die dort noch vorhandene Cloud-Spracherkennung zurück. Velopack bewegt sich praktisch nur vorwärts, deshalb nicht abgesichert.
 - Das Whisper-Modell (1,6 GB) liegt im **Roaming**-Profil (`%APPDATA%`). Fachlich gehörte es nach `%LocalAppData%`; das Verschieben bestehender Dateien wäre eine eigene Änderung mit eigenem Risiko.
