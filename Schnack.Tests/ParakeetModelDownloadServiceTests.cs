@@ -43,13 +43,18 @@ public sealed class ParakeetModelDownloadServiceTests : IDisposable
     public async Task Download_CalledTwice_DoesNotRunInParallel()
     {
         var handler = new SlowHandler();
-        var factory = Mock.Of<IHttpClientFactory>(f => f.CreateClient(It.IsAny<string>()) == new HttpClient(handler, false));
+        // Je Aufruf ein neuer Client, wie bei der echten Factory: der Dienst entsorgt ihn.
+        var factory = new Mock<IHttpClientFactory>();
+        factory.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(() => new HttpClient(handler, false));
         var service = new ParakeetModelDownloadService(
-            factory, Mock.Of<ILogger<ParakeetModelDownloadService>>(), _dir);
+            factory.Object, Mock.Of<ILogger<ParakeetModelDownloadService>>(), _dir);
 
         // Beide scheitern an der Prüfsumme; entscheidend ist, dass sie sich nicht überlappen.
-        await Assert.ThrowsAsync<InvalidDataException>(() =>
-            Task.WhenAll(service.DownloadModelAsync(), service.DownloadModelAsync()));
+        var first = service.DownloadModelAsync();
+        var second = service.DownloadModelAsync();
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => first);
+        await Assert.ThrowsAsync<InvalidDataException>(() => second);
 
         Assert.Equal(1, handler.MaxInFlight);
     }
