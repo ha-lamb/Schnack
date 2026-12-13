@@ -23,9 +23,6 @@ $PackId  = "Schnack"
 $Authors = "Hauke Lamb"
 $Icon    = "Schnack/Resources/tray-icon.ico"
 
-# -- 0. .NET Roll-Forward fuer vpk (vpk 0.0.1298 zielt auf net9, Rechner hat net10) --
-$env:DOTNET_ROLL_FORWARD = "Major"
-
 # -- 1. vpk CLI pruefen ------------------------------------------------------
 Write-Host "Pruefe vpk CLI..." -ForegroundColor Cyan
 try {
@@ -87,6 +84,7 @@ Write-Host "Packe mit vpk..." -ForegroundColor Cyan
     --packId $PackId `
     --packVersion $Version `
     --packDir publish/win-x64 `
+    --runtime win-x64 `
     --mainExe Schnack.exe `
     --packTitle "Schnack" `
     --packAuthors $Authors `
@@ -115,6 +113,7 @@ if (-not $SkipUpload) {
         --publish `
         --releaseName "v$Version" `
         --tag "v$Version" `
+        --outputDir releases `
         --token $env:VPK_GITHUB_TOKEN
     if ($LASTEXITCODE -ne 0) {
         Write-Error "vpk upload fehlgeschlagen."

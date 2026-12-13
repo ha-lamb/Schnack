@@ -95,14 +95,27 @@ Muss grün sein, keine neuen Warnungen.
 
 ---
 
+## Release über GitHub Actions (Weg für signierte Releases)
+
+Der Workflow `.github/workflows/release.yml` baut bei jedem Push auf `main` und bei Pull Requests: Build, Tests, `vpk pack`. Die Pakete liegen danach als Artefakt am Lauf.
+
+Veröffentlichen: GitHub → Actions → „Build und Release“ → *Run workflow* auf `main`, Haken bei *publish*. Der Lauf holt den letzten Release als Delta-Basis, packt die Version aus `Schnack.csproj` und lädt sie mit dem `GITHUB_TOKEN` hoch. Existiert die Version schon, bricht er ab.
+
+Hintergrund: Die SignPath Foundation signiert nur Pakete, die nachprüfbar in CI aus dem Quellcode gebaut wurden. Sobald SignPath zugesagt hat, kommt dort der Signierschritt hinzu, und lokal gebaute Releases (`build-release.ps1`) entfallen für Veröffentlichungen. `VPK_VERSION` im Workflow immer zusammen mit dem Velopack-Paket anheben.
+
+---
+
 ## Troubleshooting
 
 **„vpk: Der Begriff 'vpk' wird nicht erkannt"**
 → `dotnet tool install -g vpk` ausführen, dann neues Terminal öffnen.
 → Sicherstellen, dass `%USERPROFILE%\.dotnet\tools` im `PATH` ist.
 
-**vpk startet nicht (falsche .NET-Version)**
-→ vpk 0.0.1298 zielt auf .NET 9; der Rechner hat .NET 10. `build-release.ps1` setzt dafür `DOTNET_ROLL_FORWARD=Major` — bei manuellen `vpk`-Aufrufen ggf. selbst setzen.
+**vpk und Velopack-Paket gehören zusammen**
+→ Das Tool `vpk` und das NuGet-Paket `Velopack` in `Schnack.csproj` immer auf dieselbe Version heben (`dotnet tool update -g vpk --version <x>`). Seit 1.2.161 läuft vpk direkt unter .NET 10, der frühere `DOTNET_ROLL_FORWARD`-Notbehelf ist entfallen.
+
+**„vpk pack" scheitert, weil die Version schon in `releases/` liegt**
+→ Die Version ist bereits gepackt. Nur hochladen: `vpk upload github --repoUrl https://github.com/ha-lamb/Schnack --publish --releaseName "v<x>" --tag "v<x>" --outputDir releases --token $env:VPK_GITHUB_TOKEN`.
 
 **„VPK_GITHUB_TOKEN ist nicht gesetzt"**
 → Token neu generieren (oben Schritt 3), `setx VPK_GITHUB_TOKEN "ghp_..."`, Terminal neu starten.

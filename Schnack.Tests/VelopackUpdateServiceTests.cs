@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using Moq;
-using NuGet.Versioning;
 using Schnack.Services;
 using Schnack.Services.Internal;
 using Velopack;

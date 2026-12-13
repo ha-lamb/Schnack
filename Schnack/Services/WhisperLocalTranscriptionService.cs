@@ -111,16 +111,15 @@ public sealed class WhisperLocalTranscriptionService : ITranscriptionService, IW
         // und kostet durch Synchronisation eher Zeit.
         var threads = Math.Max(1, Math.Min(8, Environment.ProcessorCount));
 
-        // Greedy statt Beam Search: deutlich schneller. WithGreedySamplingStrategy gibt das
-        // Interface zurueck, deshalb der Cast auf den konkreten Builder fuer WithBestOf.
-        var builder = (GreedySamplingStrategyBuilder)factory.CreateBuilder()
+        // Greedy statt Beam Search: deutlich schneller. Seit Whisper.net 1.9.1 wird die Strategie
+        // per Action konfiguriert und der Prozessor-Builder zurueckgegeben.
+        var processorBuilder = factory.CreateBuilder()
             .WithLanguage(settings.DictationLanguage.ToIsoCode())
             .WithThreads(threads)
             // Ohne diese Option bleibt SegmentData.Probability auf 0 — gemessen, nicht vermutet.
             // Der Segmentfilter haengt daran.
             .WithProbabilities()
-            .WithGreedySamplingStrategy();
-        var processorBuilder = builder.WithBestOf(1).ParentBuilder;
+            .WithGreedySamplingStrategy(greedy => greedy.WithBestOf(1));
 
         var vocabulary = VocabularyPrompt.Normalize(settings.Vocabulary);
         if (vocabulary.Length > 0)

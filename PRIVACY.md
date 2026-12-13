@@ -1,0 +1,43 @@
+# Privacy Policy / Datenschutzerklärung
+
+*Deutsch weiter unten.*
+
+## English
+
+Schnack is a Windows tray tool that turns speech into text. It has no user accounts, no telemetry and no analytics. The maintainer operates no server and receives no data from the program.
+
+**Speech recognition runs locally.** Audio is recorded from the microphone and transcribed on your own computer with Whisper (Whisper.net). Audio never leaves the device. Temporary WAV files in `%TEMP%\Schnack\` are deleted after processing.
+
+Schnack connects to other systems only in these cases:
+
+| No. | Connection | When | What is sent |
+|---|---|---|---|
+| 1 | OpenAI (`api.openai.com`) or Anthropic (`api.anthropic.com`) | Only if you enter an API key and turn on "Text glätten" (text smoothing). You choose the service. | The transcript of each dictation and your vocabulary list, together with your API key. No audio. The privacy policy of the service you chose applies: [OpenAI](https://openai.com/policies/privacy-policy), [Anthropic](https://www.anthropic.com/legal/privacy). |
+| 2 | GitHub (`github.com/ha-lamb/Schnack`) | Update check at startup and when you click "Check for updates"; download when you install an update. | An anonymous HTTPS request. No personal data. [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). |
+| 3 | Hugging Face (`huggingface.co`) | Only when you click "Download" for a Whisper model in the settings. | An anonymous HTTPS request for the model file. [Hugging Face privacy policy](https://huggingface.co/privacy). |
+
+With text smoothing turned off, Schnack sends no dictation content anywhere and works offline (apart from the update check).
+
+**Stored on your computer:** settings in `%APPDATA%\Schnack\settings.json`; API keys encrypted with Windows DPAPI in `%APPDATA%\Schnack\` and bound to your Windows account; Whisper models in `%APPDATA%\Schnack\models\`; log files in `%APPDATA%\Schnack\logs\`. Logs contain no transcripts, no audio and no API keys.
+
+**Uninstall:** Windows Settings → Apps → Schnack → Uninstall. To remove settings, keys and models as well, delete `%APPDATA%\Schnack\`.
+
+## Deutsch
+
+Schnack ist ein Windows-Tray-Werkzeug, das Sprache in Text umwandelt. Es gibt keine Benutzerkonten, keine Telemetrie und keine Nutzungsanalyse. Der Maintainer betreibt keinen Server und erhält keine Daten aus dem Programm.
+
+**Die Spracherkennung läuft lokal.** Die Aufnahme wird auf deinem Rechner mit Whisper (Whisper.net) erkannt. Audio verlässt das Gerät nie. Temporäre WAV-Dateien in `%TEMP%\Schnack\` werden nach der Verarbeitung gelöscht.
+
+Schnack verbindet sich nur in diesen Fällen mit anderen Systemen:
+
+| Nr. | Verbindung | Wann | Was übertragen wird |
+|---|---|---|---|
+| 1 | OpenAI (`api.openai.com`) oder Anthropic (`api.anthropic.com`) | Nur wenn du einen API-Schlüssel hinterlegst und „Text glätten“ einschaltest. Den Dienst wählst du selbst. | Das Transkript jedes Diktats und deine Vokabelliste, zusammen mit deinem Schlüssel. Kein Audio. Es gilt die Datenschutzerklärung des gewählten Dienstes: [OpenAI](https://openai.com/policies/privacy-policy), [Anthropic](https://www.anthropic.com/legal/privacy). |
+| 2 | GitHub (`github.com/ha-lamb/Schnack`) | Update-Prüfung beim Start und auf Klick; Download beim Installieren eines Updates. | Eine anonyme HTTPS-Anfrage, keine persönlichen Daten. |
+| 3 | Hugging Face (`huggingface.co`) | Nur wenn du in den Einstellungen ein Whisper-Modell herunterlädst. | Eine anonyme HTTPS-Anfrage nach der Modelldatei. |
+
+Mit ausgeschalteter Glättung sendet Schnack keine Diktatinhalte und arbeitet offline, abgesehen von der Update-Prüfung.
+
+**Auf deinem Rechner gespeichert:** Einstellungen in `%APPDATA%\Schnack\settings.json`; API-Schlüssel per Windows-DPAPI verschlüsselt in `%APPDATA%\Schnack\`, an dein Windows-Konto gebunden; Whisper-Modelle in `%APPDATA%\Schnack\models\`; Logs in `%APPDATA%\Schnack\logs\`. Logs enthalten keine Transkripte, kein Audio und keine Schlüssel.
+
+**Deinstallieren:** Windows-Einstellungen → Apps → Schnack → Deinstallieren. Um auch Einstellungen, Schlüssel und Modelle zu entfernen, `%APPDATA%\Schnack\` löschen.

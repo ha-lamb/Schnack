@@ -12,7 +12,7 @@
     <RootNamespace>Schnack</RootNamespace>
     <ApplicationIcon>Resources\tray-icon.ico</ApplicationIcon>
     <!-- Versionierung: bei jedem Release Version + ReleaseDate aktualisieren -->
-    <Version>1.7.0</Version>
+    <Version>1.7.1</Version>
     <Company>Hauke Lamb</Company>
     <!-- Deutsch liegt in der Haupt-Assembly, Englisch als Satelliten-Assembly (en\Schnack.resources.dll).
          SatelliteResourceLanguages NICHT setzen — das würde Englisch aus dem Publish werfen. -->
@@ -35,17 +35,17 @@
     <PackageReference Include="H.NotifyIcon.Wpf" Version="2.2.0" />
     <PackageReference Include="NHotkey.Wpf" Version="3.0.0" />
     <PackageReference Include="NAudio" Version="2.2.1" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     <PackageReference Include="Serilog.Extensions.Logging" Version="9.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />
-    <PackageReference Include="Velopack" Version="0.0.1298" />
-    <PackageReference Include="Whisper.net" Version="1.9.0" />
-    <PackageReference Include="Whisper.net.Runtime" Version="1.9.0" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+    <PackageReference Include="Whisper.net" Version="1.9.1" />
+    <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
     <!-- Vulkan-Runtime neben der CPU-Runtime: Whisper.net probt beide und faellt selbst zurueck -->
-    <PackageReference Include="Whisper.net.Runtime.Vulkan" Version="1.9.0" />
+    <PackageReference Include="Whisper.net.Runtime.Vulkan" Version="1.9.1" />
   </ItemGroup>
 
   <ItemGroup>

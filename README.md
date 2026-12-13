@@ -21,6 +21,19 @@ Wer möchte, legt einen API-Schlüssel für OpenAI oder Claude ab und schaltet *
 
 Alle Dateien und die Versionshinweise: [Releases](https://github.com/ha-lamb/Schnack/releases/latest)
 
+### Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+*Beantragt. Bis zur Zusage sind die Releases unsigniert; Windows SmartScreen warnt dann bei der ersten Installation.*
+
+- Committers and reviewers: [ha-lamb](https://github.com/ha-lamb) (maintainer)
+- Approvers: [ha-lamb](https://github.com/ha-lamb)
+
+Signiert werden nur Pakete, die der Workflow [Build und Release](.github/workflows/release.yml) auf GitHub aus diesem Repository baut. Jede Signatur gibt der Maintainer von Hand frei.
+
+Privacy policy: [PRIVACY.md](PRIVACY.md). Schnack überträgt keine Daten an andere Systeme, außer der Nutzer schaltet es ausdrücklich ein (Glättung über OpenAI oder Anthropic, Modell-Download). Dazu kommt die anonyme Update-Prüfung bei GitHub.
+
 ### Was du sonst noch brauchst
 
 - **Windows 11 (x64)** und ein Mikrofon.
@@ -163,6 +176,8 @@ Der Update-Check sendet einen anonymen HTTPS-Request an `github.com/ha-lamb/Schn
 ---
 
 ## Privacy
+
+Vollständige Datenschutzerklärung: [PRIVACY.md](PRIVACY.md).
 
 - **Audio verlässt das Gerät nie.** Die Spracherkennung läuft vollständig lokal über Whisper.net.
 - **Mit eingeschalteter Glättung** geht das Transkript an den gewählten Dienst (OpenAI oder Anthropic) — die Aufnahme selbst nicht.

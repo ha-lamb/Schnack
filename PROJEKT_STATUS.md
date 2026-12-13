@@ -7,7 +7,7 @@
 **Repo:** `ha-lamb/Schnack` (**public** seit 19.08.2026, MIT), `main` synchron
 **Build/Tests:** grün (167 Tests), keine Warnungen
 **Release:** **v1.6.2 (22.08.2026)** — zwei Fehlerbehebungen: halluzinierte Floskeln auf Stille, Zombie-Prozess beim Beenden; keine offenen Feature-Wünsche
-**Vorgänger:** v1.6.1 (22.08.2026). Das Full-Paket der **jeweils letzten** Version bleibt in `releases/` als Delta-Basis erhalten — derzeit `Schnack-1.6.2-full.nupkg`.
+**Vorgänger:** v1.6.2. **Aktuell veröffentlicht:** v1.7.0 (13.12.2026). Das Full-Paket der **jeweils letzten** Version bleibt in `releases/` als Delta-Basis erhalten — derzeit `Schnack-1.7.0-full.nupkg`.
 
 ---
 
@@ -53,21 +53,29 @@ Lehre fürs nächste Mal: Erst reproduzieren, dann reparieren. Digitale Stille u
 - **Turbo-Modelle übersetzen nicht.** `large-v3-turbo` ignoriert das Translate-Flag und liefert still die Quellsprache, während dieselbe Aufnahme mit `base` sauber übersetzt. Zusammen mit der Einschränkung, dass Whisper ohnehin nur ins Englische übersetzen kann, war das der Grund, die Übersetzung ganz dem KI-Dienst zu überlassen.
 - **`SettingsViewModel.SaveSettings` darf `DictationLanguage` und `DefaultMode` nicht schreiben.** Sonst überschriebe jedes Speichern im Dialog die Tray-Wahl mit dem Stand vom Öffnen. Am laufenden Programm gegengeprüft.
 
-### Fünf Fehler aus der Code-Analyse behoben (13.12.2026, noch nicht released)
+### Fünf Fehler aus der Code-Analyse behoben (13.12.2026, released in v1.7.0)
 
 Rohtext statt Verlust bei Fehlern der Nachbearbeitung (auch Timeout, vorher stumm) · Mikrofon-Startfehler sperrt die Aufnahme nicht mehr bis zum Neustart · kein Strg+V mehr ins falsche Fenster · Einstellungen aus dem Willkommensdialog wirken sofort. 173 Tests grün. **Noch am laufenden Programm zu prüfen:** Einfügen über die Zwischenablage, Willkommensdialog, Mikrofon während der Aufnahme abziehen.
 
-### Zwischenablage ohne Win+V-Verlauf (13.12.2026, noch nicht released)
+### Zwischenablage ohne Win+V-Verlauf (13.12.2026, released in v1.7.0)
 
 Alle Schreibzugriffe laufen über `ClipboardText.Set` und setzen die Windows-Ausschlussformate (Verlauf, Cloud-Sync, Clipboard-Manager). Anlass: Vergleich mit Handy. 174 Tests grün. **Noch am laufenden Programm zu prüfen:** mit `PreferClipboardFreeInsertion = false` diktieren, Text darf in Win+V nicht erscheinen.
 
-### Schwebender Button nach Monitorwechsel unsichtbar (13.12.2026, noch nicht released)
+### Schwebender Button nach Monitorwechsel unsichtbar (13.12.2026, released in v1.7.0)
 
 Gespeicherte Position wurde ungeprüft übernommen. Jetzt Prüfung gegen die Monitore, Speichern nur nach dem Ziehen, DPI-Umrechnung beim Ziehen. 179 Tests grün. **Noch am laufenden Programm zu prüfen:** Monitorwechsel bei laufender App, Ziehen bei 125 %.
 
-### Live-Vorschau (13.12.2026, noch nicht released, v1.7.0)
+### Live-Vorschau (13.12.2026, released in v1.7.0)
 
 Während der Aufnahme zeigt ein Fenster unten mittig den erkannten Text; eingefügt wird weiter erst am Ende. Spezifikation in `docs/specs/2026-12-13-live-vorschau.md`. 193 Tests grün. **Noch am laufenden Programm zu prüfen:** Takt und Lesbarkeit, Position auf beiden Monitoren, Fokus bleibt im Zielfeld, Klicks gehen durch, „Wird geglättet…“, Stille ohne „Vielen Dank.“, kein Text im Log.
+
+### Abhängigkeiten aktualisiert (13.12.2026, noch nicht released, v1.7.1)
+
+- Velopack und `vpk` von 0.0.1298 auf 1.2.161, beide gleich. vpk läuft jetzt direkt unter .NET 10, der `DOTNET_ROLL_FORWARD`-Notbehelf ist aus `build-release.ps1` entfernt. `vpk pack` bekommt `--runtime win-x64` (sonst nimmt vpk 1.x x86 an), `vpk upload` `--outputDir releases` (jetzt Pflicht). `SemanticVersion` liegt jetzt im Namensraum `Velopack`.
+- Whisper.net 1.9.0 → 1.9.1. Die Sampling-Strategie wird jetzt per Action konfiguriert (`WithGreedySamplingStrategy(g => g.WithBestOf(1))`). Die Vulkan-DLL wächst um 10,7 MB, das Vollpaket von 33 auf 41 MB. Das erste Delta danach ist einmalig rund 20 MB groß.
+- Microsoft.Extensions.* 10.0.0 → 10.0.16; Testpakete (Test.Sdk 18.13, xunit-Runner 4.0.2, coverlet 10.1.1, Moq 4.21).
+- Probepaket 1.7.1 lokal gebaut: Delta gegen 1.7.0 entsteht, `releases.win.json` hat dasselbe Format wie bisher. **Noch nicht geprüft:** echtes Update einer installierten 1.7.0 auf eine Version mit Velopack 1.2 — erst beim nächsten Release möglich, danach in `%LocalAppData%\Schnack` die Velopack-Logs ansehen.
+- Bewusst nicht aktualisiert: NAudio 3, NHotkey 4, Serilog 11/8, H.NotifyIcon 2.4 (Tray-Menü-Platzierung hängt an Interna).
 
 ## Offene Punkte
 

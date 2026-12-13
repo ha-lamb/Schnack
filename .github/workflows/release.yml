@@ -1,0 +1,96 @@
+# Baut Schnack nachprüfbar aus dem Quellcode: Build, Tests, Velopack-Paket.
+# Push und Pull Request: nur bauen und testen, Pakete als Artefakt.
+# Manuell mit publish=true: zusätzlich als GitHub-Release veröffentlichen.
+# Später signiert SignPath die Artefakte dieses Laufs (Voraussetzung der SignPath Foundation).
+name: Build und Release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Als GitHub-Release veröffentlichen
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Muss zur Velopack-Version in Schnack/Schnack.csproj passen.
+  VPK_VERSION: 1.2.161
+  DOTNET_NOLOGO: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Version aus csproj lesen
+        id: version
+        shell: pwsh
+        run: |
+          $csproj = Get-Content Schnack/Schnack.csproj -Raw
+          if ($csproj -notmatch '<Version>([^<]+)</Version>') { throw 'Keine <Version> in Schnack.csproj' }
+          "version=$($Matches[1].Trim())" >> $env:GITHUB_OUTPUT
+
+      - name: Build
+        run: dotnet build -c Release
+
+      - name: Tests
+        run: dotnet test -c Release --no-build
+
+      - name: Publish
+        run: dotnet publish Schnack -c Release -r win-x64 --self-contained false -o publish/win-x64
+
+      - name: vpk installieren
+        run: dotnet tool install -g vpk --version ${{ env.VPK_VERSION }}
+
+      - name: Vorigen Release als Delta-Basis holen
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: vpk download github --repoUrl https://github.com/${{ github.repository }} --outputDir releases --token $env:GH_TOKEN
+
+      - name: Packen
+        run: >
+          vpk pack
+          --packId Schnack
+          --packVersion ${{ steps.version.outputs.version }}
+          --packDir publish/win-x64
+          --runtime win-x64
+          --mainExe Schnack.exe
+          --packTitle Schnack
+          --packAuthors "Hauke Lamb"
+          --icon Schnack/Resources/tray-icon.ico
+          --outputDir releases
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Schnack-${{ steps.version.outputs.version }}
+          path: releases/
+          if-no-files-found: error
+
+      - name: Release veröffentlichen
+        if: inputs.publish && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        shell: pwsh
+        run: |
+          gh release view "v$env:VERSION" 2>$null
+          if ($LASTEXITCODE -eq 0) { throw "Release v$env:VERSION existiert schon. Version in Schnack.csproj erhöhen." }
+          vpk upload github --repoUrl https://github.com/${{ github.repository }} --publish --releaseName "v$env:VERSION" --tag "v$env:VERSION" --outputDir releases --token $env:GH_TOKEN

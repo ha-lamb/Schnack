@@ -115,6 +115,7 @@ Der Arbeitsbereich kommt bewusst vom Monitor unter dem Cursor (`MonitorFromPoint
 - **Single-Instance-Mutex** (`Schnack.Singleton.{Environment.UserName}`): `ReleaseMutex()` immer in try-catch (Cross-Thread-Release wirft sonst).
 - **`CleanupAndShutdown`: Mutex-Freigabe und `Shutdown(0)` stehen in einem `finally`.** `ShutdownMode` ist `OnExplicitShutdown`; bleibt `Shutdown(0)` aus, läuft die Nachrichtenschleife weiter, obwohl das Tray-Symbol schon entsorgt ist — ein unsichtbarer Prozess, der den Mutex hält und jeden neuen Start abweist. Genau das passierte, als `DisposeAsync` des Whisper-Dienstes warf. **Hinter das Aufräumen gehört nie etwas, das werfen kann.**
 - **Weitergeleitete DI-Registrierungen entsorgen mehrfach.** `ITranscriptionService` und `IWhisperWarmup` zeigen per Fabrik auf dieselbe `WhisperLocalTranscriptionService`-Instanz (sonst läge das Modell doppelt im Speicher). Der Container erfasst jede realisierte Fabrik-Instanz einzeln und ruft `DisposeAsync` entsprechend mehrfach auf — die Methode ist deshalb per `Interlocked` gegen Zweitaufrufe gesperrt. Gilt für jeden Dienst, der so registriert wird.
+- **CI-Build:** `.github/workflows/release.yml` baut, testet und packt bei Push/PR; manuell mit `publish` veröffentlicht er den Release. Code-Signing über die SignPath Foundation wird beantragt (Vorbereitung 13.12.2026) und setzt diesen CI-Weg voraus — signiert wird nur, was dort gebaut wurde. Richtlinie im README („Code signing policy“), Datenschutz in `PRIVACY.md`.
 - Vor `ApplyUpdatesAndRestart` feuert `IUpdateService.BeforeApplyRestart` — `App` gibt dort den Mutex frei, sonst blockiert die neu gestartete Instanz.
 - **Update-Quelle:** `VelopackUpdateService.RepoUrl` (Konstante) → `https://github.com/ha-lamb/Schnack`. Das Repo ist seit 08/2026 **public** — der anonyme Update-Check funktioniert. Würde es wieder privat gestellt, schlüge der Check still fehl (nur Warning-Log).
 
@@ -332,7 +333,7 @@ Laufzeit-Pfade (NICHT im Repo):
 - Streaming-STT, Voice Activity Detection, Auto-Stop bei Stille. (Die Live-Vorschau ist seit v1.7.0 drin, als wiederholter Batch-Lauf, nicht als Streaming — siehe „Live-Vorschau“.)
 - Weitere Sprachen als Deutsch und Englisch; automatische Spracherkennung des Diktats.
 - Weitere Modi außer `Correct` und `Translate`.
-- Code-Signing. Multi-User. Multi-Channel-Releases (nur `win`).
+- Multi-User. Multi-Channel-Releases (nur `win`).
 - Auto-Apply von Updates ohne Nutzer-Bestätigung; Background-Polling für Update-Checks (nur beim Start + manuell).
 - Private-Repo-Support für den Update-Check (würde DPAPI-Token in der App erfordern).
 - Tray-Menü-Aufnahmesteuerung (Foreground-Tracking über Tray unzuverlässig — entfernt, Hinweis-Eintrag stattdessen).
