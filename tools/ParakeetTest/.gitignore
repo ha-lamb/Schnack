@@ -1,0 +1,4 @@
+.nuget/
+models/
+# Aufnahmen und Transkripte sind privat
+daten/
