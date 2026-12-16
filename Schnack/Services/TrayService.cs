@@ -22,6 +22,7 @@ public sealed class TrayService : ITrayService
     // der Dienst statt eines durchgereichten Bools: sonst hinge jeder spätere RebuildMenu an
     // einem Stand von vor Minuten.
     private readonly ISecretService _secrets;
+    private readonly ICliRunner _cli;
     private TaskbarIcon? _taskbarIcon;
     private readonly Dictionary<DictationChoice, MenuItem> _choiceItems = [];
     private MenuItem? _floatingItem;
@@ -42,11 +43,13 @@ public sealed class TrayService : ITrayService
     public event EventHandler? CheckForUpdatesRequested;
     public event EventHandler? ExitRequested;
 
-    public TrayService(ILogger<TrayService> logger, ISettingsService settings, ISecretService secrets)
+    public TrayService(ILogger<TrayService> logger, ISettingsService settings, ISecretService secrets,
+        ICliRunner cli)
     {
         _logger = logger;
         _settings = settings;
         _secrets = secrets;
+        _cli = cli;
     }
 
     public void Initialize()
@@ -97,7 +100,7 @@ public sealed class TrayService : ITrayService
         _choiceItems.Clear();
         // Ohne aktive Glättung übersetzt niemand — dann nur die reinen Diktiersprachen zeigen.
         var settings = _settings.Settings;
-        var smoothing = SmoothingPolicy.IsActive(settings, _secrets.HasKeyFor(settings.AiService));
+        var smoothing = SmoothingPolicy.IsActive(settings, SmoothingPolicy.AccessAvailable(settings, _secrets, _cli));
         foreach (var choice in DictationChoice.Available(smoothing))
         {
             var item = new MenuItem

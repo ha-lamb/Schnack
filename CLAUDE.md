@@ -18,11 +18,11 @@ Die vier Optionen sind intern die Kombinationen aus `DictationLanguage` × `Dict
 | Schicht | Wer | Privacy |
 |---------|-----|---------|
 | **Spracherkennung** | **lokal**, immer: Whisper.net (Standard) oder Parakeet Ultra (`SpeechEngine`) | nichts verlässt das Gerät |
-| **Nachbearbeitung** (optional) | OpenAI `v1/chat/completions` **oder** Anthropic `v1/messages` | nur das Transkript geht an den gewählten Dienst |
+| **Nachbearbeitung** (optional) | OpenAI `v1/chat/completions`, Anthropic `v1/messages` **oder** lokal angemeldete CLI (`codex`, `claude`, `grok`) | nur das Transkript geht an den gewählten Dienst |
 
 Eine Cloud-Spracherkennung gibt es nicht mehr — sie war mit Vulkan langsamer als lokal und weniger privat.
 
-**Der Schalter `TextSmoothing` („Text glätten")** entscheidet, ob die zweite Schicht läuft. Aus oder ohne hinterlegten Schlüssel: der Rohtext der Erkennung wird eingefügt. Die Regel steht an genau einer Stelle — `Services/Internal/SmoothingPolicy.cs` — und lautet `TextSmoothing && keyAvailable`. Sie wird von Pipeline, Tray-Menü und Einstellungsdialog gleichermaßen gestellt.
+**Der Schalter `TextSmoothing` („Text glätten")** entscheidet, ob die zweite Schicht läuft. Aus oder ohne hinterlegten Schlüssel: der Rohtext der Erkennung wird eingefügt. Die Regel steht an genau einer Stelle — `Services/Internal/SmoothingPolicy.cs` — und lautet `TextSmoothing && AccessAvailable`. Zugang heißt: API-Schlüssel hinterlegt oder, beim CLI-Weg, CLI gefunden. Sie wird von Pipeline, Tray-Menü und Einstellungsdialog gleichermaßen gestellt — immer über `SmoothingPolicy.AccessAvailable`, nie direkt über `HasKeyFor`.
 
 **Übersetzt wird ausschließlich vom KI-Dienst.** Ohne aktive Glättung bietet `DictationChoice.Available` deshalb nur die beiden reinen Diktiersprachen an. Whisper übersetzt nicht selbst (siehe „Lokale Spracherkennung: Leistung und Grenzen").
 
@@ -180,6 +180,22 @@ Beides zusammen entscheidet darüber, ob geglättet oder umgeschrieben wird — 
 - **Die Prompts erteilen keine Umschreib-Lizenzen mehr.** Frühere Formulierungen wie „Füllwörter leicht reduzieren" oder „professionell und natürlich formulieren" luden genau zu dem ein, was vermieden werden soll. Grundregel ist jetzt: im Zweifel unverändert lassen.
 - `DictationOrchestrator.WarnIfLengthDeviates` protokolliert eine Warnung, wenn die Glättung die Zeichenzahl um mehr als 40 % verändert — dann hat das Modell vermutlich geantwortet statt korrigiert. Nur im Korrektur-Modus; eine Übersetzung darf die Länge verschieben.
 
+### CLI-Zugang (Abo statt Schlüssel)
+
+Spezifikation: `docs/specs/2026-12-13-abo-zugang-cli.md`. Vorbild ist Orca: Schnack ruft nur die **unveränderte, vom Nutzer selbst angemeldete** CLI auf und fasst nie ein Token an (Anthropic erlaubt Drittprogrammen weder eigenen Login noch Token-Speicherung). `claude setup-token` und eigene OAuth-Anbindung sind deshalb ausgeschlossen.
+
+- **Wer:** OpenAI über Codex (`OpenAiUseCli`) und Claude (`ClaudeUseCli`) wahlweise, Grok nur per CLI. `SmoothingPolicy.UsesCli` entscheidet; Keyed-Schlüssel `Cli` → `CliPostProcessingService`, der den Dienst pro Aufruf aus den Settings liest. `PostProcessingKey` liefert nie `"Grok"`.
+- **Aufruf:** `Services/Internal/CliCommands.cs` (Argumente, Umgebung, Modellprüfung, JSON-Auswertung), `Services/CliRunner.cs` (Suche, Start, Zeitlimit). Erststart wählt nie eine CLI — der Weg ist ausdrückliches Opt-in.
+- **System-Prompt als Temp-Datei** (`--system-prompt-file`, im `finally` gelöscht), Transkript über **stdin**. `claude` ist ein npm-`.cmd`-Shim; durch `cmd.exe` gingen Zeilenumbrüche und `< > & %` nicht sicher. Aus demselben Grund wird das freie Modellfeld gegen `^[\w.:\-/\[\]]+$` geprüft.
+- **Suche** über PATH × `.exe`/`.cmd` (CreateProcess hängt nur `.exe` an), zusätzlich Benutzer- und System-PATH aus der Registry — sonst fände Schnack eine nach dem Start installierte CLI erst nach Neustart. Ergebnis gecacht; `Refresh()` beim Öffnen des Dialogs und beim Hinweis „CLI fehlt“.
+- **Prozess:** `CreateNoWindow` (ein Konsolenfenster nähme dem Zielfenster den Fokus), UTF-8 ohne BOM in beide Richtungen (sonst OEM-Codepage), stdout/stderr parallel lesen, Zeitlimit 30 s mit `Kill(entireProcessTree: true)` → `CliTimeout`. Kein `HttpRetry` — jeder Versuch kostet Sekunden.
+- **Ausgabe als JSON** bei Claude und Grok (`--output-format json`, Felder `result`/`is_error`), getrimmt. Im Textmodus würde eine Fehlermeldung der CLI als Diktat eingefügt, ein abschließendes `\n` als Enter getippt. Fehler → `CliFailed`; feinere Codes erst bei belegter fester Kennung.
+- **Abschottung (Claude):** `--tools "" --strict-mcp-config --setting-sources "" --no-session-persistence`; gemessen: 0 Nutzer-Hooks, kein Projekt-`CLAUDE.md`. **Kein `--bare`** — liest die Abo-Anmeldung nicht. `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN` werden für den Unterprozess entfernt, sonst rechnet die CLI über die API ab. `MAX_THINKING_TOKENS=0`: Haiku denkt sonst mit — gemessen 1,9 s statt 5–19 s. Grok: `XAI_API_KEY` entfernt.
+- **Codex:** kein System-Prompt-Flag; `-c model_instructions_file="<pfad mit />"` ersetzt die Grundanweisungen (gemessen: greift). Dazu `exec --skip-git-repo-check --ephemeral --ignore-user-config --ignore-rules --sandbox read-only`, `approval_policy="never"`, `model_reasoning_effort="low"` (3,5 s), Prompt `-` von stdin. Ausgabe ist Klartext — auf stdout steht nur die letzte Antwort, Fehler zeigt allein der Exit-Code (abgemeldet: Exit 1, stdout leer). `OPENAI_API_KEY`/`CODEX_API_KEY` werden entfernt.
+- **Grok über Cursor:** `grok-4.7` übergeht dort den eigenen System-Prompt (CLI-Warnung, 54 s, Erklärtext statt Korrektur). `grok-4.6` hält sich daran (7,5 s) — daher die Vorbelegung.
+- **Keine Temperatur** auf diesem Weg; die CLIs kennen den Parameter nicht. `WarnIfLengthDeviates` bleibt das Netz.
+- **Logs:** nur Programmname, Modell, Exit-Code, Dauer — nie Pfad (Benutzername), stdin, stdout oder stderr.
+
 ### Live-Vorschau
 
 Spezifikation: `docs/specs/2026-12-13-live-vorschau.md`. Vorbild war Handy, das den Live-Text ebenfalls nur in einem eigenen Fenster zeigt.
@@ -248,14 +264,15 @@ C:\Dropbox\Cowork\Schnack\
 │  ├─ App.xaml / App.xaml.cs    Main(), Velopack, DI, Mutex, Event-Wiring
 │  ├─ Services/
 │  │  ├─ Internal/              HttpRetry, ApiErrorLog, IUpdateChecker/VelopackUpdateChecker,
-│  │  │                        SmoothingPolicy (Glättungsregel + Keyed-Schlüssel),
+│  │  │                        SmoothingPolicy (Glättungsregel + Keyed-Schlüssel), CliCommands (CLI-Aufrufe),
 │  │  │                        FirstRunDefaults (Vorbelegung beim Erststart)
 │  │  ├─ IDictationOrchestrator / DictationOrchestrator   State-Machine + Pipeline
 │  │  ├─ ILocalizationService / LocalizationService       Sprachwechsel zur Laufzeit
 │  │  ├─ ITrayService / TrayService
 │  │  ├─ IRecordingService / NAudioRecordingService
 │  │  ├─ ITranscriptionService  → SelectingTranscriptionService → Whisper- | ParakeetTranscriptionService
-│  │  ├─ IPostProcessingService → OpenAiChatService | ClaudeService | PassthroughPostProcessingService
+│  │  ├─ IPostProcessingService → OpenAiChatService | ClaudeService | CliPostProcessingService | PassthroughPostProcessingService
+│  │  ├─ ICliRunner / CliRunner  Suche und Start der lokalen KI-CLIs
 │  │  ├─ IWhisperWarmup         Vorladen, von den drei Erkennungsdiensten implementiert
 │  │  ├─ ITextInsertionService / TextInsertionService
 │  │  ├─ IHotkeyService / HotkeyService

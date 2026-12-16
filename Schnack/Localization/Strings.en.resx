@@ -198,4 +198,17 @@ Download it now?</value></data>
   <data name="Settings_EngineWhisper" xml:space="preserve"><value>Whisper</value></data>
   <data name="Settings_EngineParakeet" xml:space="preserve"><value>Parakeet Ultra</value></data>
   <data name="Settings_ParakeetHint" xml:space="preserve"><value>Very fast even without a graphics card (download about 640 MB). Parakeet detects the language itself: the dictation language only affects smoothing and translation.</value></data>
+  <data name="Settings_ServiceGrok" xml:space="preserve"><value>Grok (CLI only)</value></data>
+  <data name="Settings_Access" xml:space="preserve"><value>Access</value></data>
+  <data name="Settings_AccessApiKey" xml:space="preserve"><value>API key</value></data>
+  <data name="Settings_AccessCli" xml:space="preserve"><value>Signed-in CLI (subscription)</value></data>
+  <data name="Settings_CliLabel" xml:space="preserve"><value>CLI:</value></data>
+  <data name="Settings_CliFound" xml:space="preserve"><value>"{0}" found. The CLI itself must be signed in – the first dictation will show.</value></data>
+  <data name="Settings_CliMissing" xml:space="preserve"><value>"{0}" not found. Install and sign in: {1}</value></data>
+  <data name="Settings_CliDisclaimer" xml:space="preserve"><value>Your CLI, your subscription, at your own risk. Schnack only runs the installed CLI and stores no credentials. The transcript goes to the provider and counts against your plan limit. Dictation takes a few seconds longer this way.</value></data>
+  <data name="Balloon_NoSmoothingWithoutCli" xml:space="preserve"><value>The CLI of the selected service was not found – inserting the unsmoothed text.</value></data>
+  <data name="Error_CliTimeoutTitle" xml:space="preserve"><value>CLI not responding</value></data>
+  <data name="Error_CliTimeout" xml:space="preserve"><value>The CLI did not answer in time.</value></data>
+  <data name="Error_CliFailedTitle" xml:space="preserve"><value>CLI error</value></data>
+  <data name="Error_CliFailed" xml:space="preserve"><value>The CLI reported an error. Is it signed in, the model valid and the plan limit not reached?</value></data>
 </root>

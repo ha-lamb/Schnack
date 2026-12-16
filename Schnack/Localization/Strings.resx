@@ -198,4 +198,17 @@ Jetzt herunterladen?</value></data>
   <data name="Settings_EngineWhisper" xml:space="preserve"><value>Whisper</value></data>
   <data name="Settings_EngineParakeet" xml:space="preserve"><value>Parakeet Ultra</value></data>
   <data name="Settings_ParakeetHint" xml:space="preserve"><value>Sehr schnell auch ohne Grafikkarte (Download ca. 640 MB). Parakeet erkennt die Sprache selbst: die Diktiersprache wirkt nur auf Glättung und Übersetzung.</value></data>
+  <data name="Settings_ServiceGrok" xml:space="preserve"><value>Grok (nur CLI)</value></data>
+  <data name="Settings_Access" xml:space="preserve"><value>Zugang</value></data>
+  <data name="Settings_AccessApiKey" xml:space="preserve"><value>API-Schlüssel</value></data>
+  <data name="Settings_AccessCli" xml:space="preserve"><value>Angemeldete CLI (Abo)</value></data>
+  <data name="Settings_CliLabel" xml:space="preserve"><value>CLI:</value></data>
+  <data name="Settings_CliFound" xml:space="preserve"><value>„{0}“ gefunden. Angemeldet sein muss die CLI selbst – das zeigt sich beim ersten Diktat.</value></data>
+  <data name="Settings_CliMissing" xml:space="preserve"><value>„{0}“ nicht gefunden. Installieren und anmelden: {1}</value></data>
+  <data name="Settings_CliDisclaimer" xml:space="preserve"><value>Eigene CLI, eigenes Abo, auf eigene Verantwortung. Schnack ruft nur die installierte CLI auf und speichert keine Anmeldedaten. Das Transkript geht an den Anbieter und zählt gegen dein Abo-Limit. Ein Diktat dauert so einige Sekunden länger.</value></data>
+  <data name="Balloon_NoSmoothingWithoutCli" xml:space="preserve"><value>Die CLI des gewählten Dienstes wurde nicht gefunden – eingefügt wird der ungeglättete Text.</value></data>
+  <data name="Error_CliTimeoutTitle" xml:space="preserve"><value>CLI antwortet nicht</value></data>
+  <data name="Error_CliTimeout" xml:space="preserve"><value>Die CLI hat nicht rechtzeitig geantwortet.</value></data>
+  <data name="Error_CliFailedTitle" xml:space="preserve"><value>CLI-Fehler</value></data>
+  <data name="Error_CliFailed" xml:space="preserve"><value>Die CLI meldete einen Fehler. Ist sie angemeldet, das Modell gültig und das Abo-Limit nicht erreicht?</value></data>
 </root>

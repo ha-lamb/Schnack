@@ -13,8 +13,9 @@ Schnack connects to other systems only in these cases:
 | No. | Connection | When | What is sent |
 |---|---|---|---|
 | 1 | OpenAI (`api.openai.com`) or Anthropic (`api.anthropic.com`) | Only if you enter an API key and turn on "Text glätten" (text smoothing). You choose the service. | The transcript of each dictation and your vocabulary list, together with your API key. No audio. The privacy policy of the service you chose applies: [OpenAI](https://openai.com/policies/privacy-policy), [Anthropic](https://www.anthropic.com/legal/privacy). |
-| 2 | GitHub (`github.com/ha-lamb/Schnack`) | Update check at startup and when you click "Check for updates"; download when you install an update. | An anonymous HTTPS request. No personal data. [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). |
-| 3 | Hugging Face (`huggingface.co`) | Only when you click "Download" for a speech model (Whisper or Parakeet) in the settings. | An anonymous HTTPS request for the model file. [Hugging Face privacy policy](https://huggingface.co/privacy). |
+| 2 | Your locally installed, signed-in `codex`, `claude` or `grok` CLI | Only if you choose "Signed-in CLI (subscription)" as access and turn on text smoothing. Grok is only available this way. | Schnack starts the CLI and passes the transcript (stdin) and the rules including your vocabulary list (a temporary file in `%TEMP%\Schnack\cli\`, deleted right after the call). The CLI sends them to its provider under your own account; its terms and plan limits apply. A Grok CLI signed in through Cursor also routes through Cursor. Schnack stores no credentials of these CLIs. |
+| 3 | GitHub (`github.com/ha-lamb/Schnack`) | Update check at startup and when you click "Check for updates"; download when you install an update. | An anonymous HTTPS request. No personal data. [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). |
+| 4 | Hugging Face (`huggingface.co`) | Only when you click "Download" for a speech model (Whisper or Parakeet) in the settings. | An anonymous HTTPS request for the model file. [Hugging Face privacy policy](https://huggingface.co/privacy). |
 
 With text smoothing turned off, Schnack sends no dictation content anywhere and works offline (apart from the update check).
 
@@ -33,8 +34,9 @@ Schnack verbindet sich nur in diesen Fällen mit anderen Systemen:
 | Nr. | Verbindung | Wann | Was übertragen wird |
 |---|---|---|---|
 | 1 | OpenAI (`api.openai.com`) oder Anthropic (`api.anthropic.com`) | Nur wenn du einen API-Schlüssel hinterlegst und „Text glätten“ einschaltest. Den Dienst wählst du selbst. | Das Transkript jedes Diktats und deine Vokabelliste, zusammen mit deinem Schlüssel. Kein Audio. Es gilt die Datenschutzerklärung des gewählten Dienstes: [OpenAI](https://openai.com/policies/privacy-policy), [Anthropic](https://www.anthropic.com/legal/privacy). |
-| 2 | GitHub (`github.com/ha-lamb/Schnack`) | Update-Prüfung beim Start und auf Klick; Download beim Installieren eines Updates. | Eine anonyme HTTPS-Anfrage, keine persönlichen Daten. |
-| 3 | Hugging Face (`huggingface.co`) | Nur wenn du in den Einstellungen ein Sprachmodell (Whisper oder Parakeet) herunterlädst. | Eine anonyme HTTPS-Anfrage nach der Modelldatei. |
+| 2 | Deine lokal installierte, angemeldete `codex`-, `claude`- oder `grok`-CLI | Nur wenn du als Zugang „Angemeldete CLI (Abo)“ wählst und die Glättung einschaltest. Grok gibt es nur so. | Schnack startet die CLI und übergibt das Transkript (stdin) und die Regeln samt Vokabelliste (temporäre Datei in `%TEMP%\Schnack\cli\`, direkt nach dem Aufruf gelöscht). Die CLI sendet sie unter deinem eigenen Konto an ihren Anbieter; es gelten dessen Bedingungen und Abo-Limits. Eine über Cursor angemeldete Grok-CLI läuft zusätzlich über Cursor. Schnack speichert keine Anmeldedaten dieser CLIs. |
+| 3 | GitHub (`github.com/ha-lamb/Schnack`) | Update-Prüfung beim Start und auf Klick; Download beim Installieren eines Updates. | Eine anonyme HTTPS-Anfrage, keine persönlichen Daten. |
+| 4 | Hugging Face (`huggingface.co`) | Nur wenn du in den Einstellungen ein Sprachmodell (Whisper oder Parakeet) herunterlädst. | Eine anonyme HTTPS-Anfrage nach der Modelldatei. |
 
 Mit ausgeschalteter Glättung sendet Schnack keine Diktatinhalte und arbeitet offline, abgesehen von der Update-Prüfung.
 

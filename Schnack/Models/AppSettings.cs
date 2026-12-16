@@ -30,6 +30,22 @@ public record AppSettings
     public string ClaudeModel { get; init; } = "claude-haiku-4-5";
     public int ClaudeMaxTokens { get; init; } = 4096;
 
+    /// <summary>OpenAI über die lokal angemeldete Codex-CLI (ChatGPT-Abo) statt per API-Schlüssel.</summary>
+    public bool OpenAiUseCli { get; init; } = false;
+
+    /// <summary>Modell für den Codex-CLI-Weg; leer = Grundeinstellung der CLI.</summary>
+    public string CodexCliModel { get; init; } = "";
+
+    /// <summary>Claude über die lokal angemeldete CLI (Abo) statt per API-Schlüssel.</summary>
+    public bool ClaudeUseCli { get; init; } = false;
+
+    /// <summary>Modell für den Claude-CLI-Weg; leer = Grundeinstellung der CLI.</summary>
+    public string ClaudeCliModel { get; init; } = "claude-haiku-4-5";
+
+    /// <summary>Modell für die Grok-CLI. grok-4.7 über Cursor ignoriert den eigenen System-Prompt
+    /// (gemessen 13.12.2026), grok-4.6 hält sich daran — daher die Vorbelegung.</summary>
+    public string GrokCliModel { get; init; } = "grok-4.6";
+
     /// <summary>Maximale Ausgabelänge für OpenAI Chat (chat/completions max_tokens).</summary>
     public int OpenAiChatMaxTokens { get; init; } = 4096;
 

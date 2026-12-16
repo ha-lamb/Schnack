@@ -14,7 +14,9 @@ public enum SchnackError
     ParakeetModelMissing,
     ApiKeyInvalid,
     RateLimit,
-    EmptyApiResponse
+    EmptyApiResponse,
+    CliTimeout,
+    CliFailed
 }
 
 /// <summary>

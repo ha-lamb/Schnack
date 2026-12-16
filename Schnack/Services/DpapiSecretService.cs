@@ -105,8 +105,13 @@ public sealed class DpapiSecretService : ISecretService
         !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OPENAI_API_KEY"))
         || File.Exists(OpenAiSecretsPath);
 
-    public bool HasKeyFor(AiService service) =>
-        service == AiService.Claude ? HasApiKey() : HasOpenAiApiKey();
+    public bool HasKeyFor(AiService service) => service switch
+    {
+        AiService.Claude => HasApiKey(),
+        AiService.OpenAi => HasOpenAiApiKey(),
+        // Grok läuft nur über die CLI; ein OpenAI-Schlüssel darf hier nicht als Grok-Zugang gelten.
+        _ => false
+    };
 
     public void SaveOpenAiApiKey(string apiKey)
     {

@@ -17,10 +17,15 @@ public class ServiceRegistrationTests
     public static TheoryData<AppSettings, bool> Configurations()
     {
         var data = new TheoryData<AppSettings, bool>();
-        foreach (var service in new[] { AiService.OpenAi, AiService.Claude })
-            foreach (var smoothing in new[] { true, false })
-                foreach (var key in new[] { true, false })
-                    data.Add(new AppSettings { AiService = service, TextSmoothing = smoothing }, key);
+        foreach (var service in Enum.GetValues<AiService>())
+            foreach (var useCli in new[] { true, false })
+                foreach (var smoothing in new[] { true, false })
+                    foreach (var key in new[] { true, false })
+                        data.Add(new AppSettings
+                        {
+                            AiService = service, ClaudeUseCli = useCli, OpenAiUseCli = useCli,
+                            TextSmoothing = smoothing
+                        }, key);
         return data;
     }
 
@@ -34,6 +39,7 @@ public class ServiceRegistrationTests
         services.AddKeyedSingleton(AiService.OpenAi.ToString(), Mock.Of<IPostProcessingService>());
         services.AddKeyedSingleton(AiService.Claude.ToString(), Mock.Of<IPostProcessingService>());
         services.AddKeyedSingleton(SmoothingPolicy.Passthrough, Mock.Of<IPostProcessingService>());
+        services.AddKeyedSingleton(SmoothingPolicy.Cli, Mock.Of<IPostProcessingService>());
         using var provider = services.BuildServiceProvider();
 
         var key = SmoothingPolicy.PostProcessingKey(settings, keyAvailable);

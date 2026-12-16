@@ -167,9 +167,12 @@ public partial class App : Application
             else
                 _trayService.ShowBalloonTip(Strings.Error_WhisperModelMissingTitle, Strings.Error_WhisperModelMissing);
         }
-        else if (settings.TextSmoothing && !secretService.HasKeyFor(settings.AiService))
+        else if (settings.TextSmoothing && !SmoothingPolicy.AccessAvailable(
+                     settings, secretService, _serviceProvider.GetRequiredService<ICliRunner>()))
         {
-            _trayService.ShowBalloonTip(Strings.Balloon_AppTitle, Strings.Balloon_NoSmoothingWithoutKey);
+            _trayService.ShowBalloonTip(Strings.Balloon_AppTitle, SmoothingPolicy.UsesCli(settings)
+                ? Strings.Balloon_NoSmoothingWithoutCli
+                : Strings.Balloon_NoSmoothingWithoutKey);
         }
 
         _floatingRecordUi = _serviceProvider.GetRequiredService<IFloatingRecordUi>();
@@ -221,7 +224,8 @@ public partial class App : Application
 
         var settings = _settingsService.Settings;
         var secrets = _serviceProvider.GetRequiredService<ISecretService>();
-        return SmoothingPolicy.IsActive(settings, secrets.HasKeyFor(settings.AiService));
+        var cli = _serviceProvider.GetRequiredService<ICliRunner>();
+        return SmoothingPolicy.IsActive(settings, SmoothingPolicy.AccessAvailable(settings, secrets, cli));
     }
 
     /// <summary>
@@ -482,6 +486,8 @@ public partial class App : Application
         services.AddKeyedSingleton<IPostProcessingService, OpenAiChatService>(AiService.OpenAi.ToString());
         services.AddKeyedSingleton<IPostProcessingService, ClaudeService>(AiService.Claude.ToString());
         services.AddKeyedSingleton<IPostProcessingService, PassthroughPostProcessingService>(SmoothingPolicy.Passthrough);
+        services.AddSingleton<ICliRunner, CliRunner>();
+        services.AddKeyedSingleton<IPostProcessingService, CliPostProcessingService>(SmoothingPolicy.Cli);
 
         services.AddSingleton<IUpdateChecker>(
             _ => new VelopackUpdateChecker(VelopackUpdateService.RepoUrl));

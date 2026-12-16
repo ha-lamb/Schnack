@@ -12,5 +12,8 @@ public enum AiService
     [JsonStringEnumMemberName("openai")]
     OpenAi,
     [JsonStringEnumMemberName("claude")]
-    Claude
+    Claude,
+    /// <summary>Nur über die lokal angemeldete Grok-CLI — einen xAI-API-Weg gibt es (noch) nicht.</summary>
+    [JsonStringEnumMemberName("grok")]
+    Grok
 }

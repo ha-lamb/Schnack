@@ -21,6 +21,7 @@ public class DictationOrchestratorTests
 
     private readonly Mock<IPostProcessingService> _passthrough = new();
     private readonly Mock<ISecretService> _secrets = new();
+    private readonly Mock<ICliRunner> _cli = new();
 
     private DictationOrchestrator CreateSut(AppSettings? settings = null, bool keyAvailable = true)
     {
@@ -30,6 +31,7 @@ public class DictationOrchestratorTests
         var services = new ServiceCollection();
         services.AddKeyedSingleton(AiService.OpenAi.ToString(), _postProcessing.Object);
         services.AddKeyedSingleton(AiService.Claude.ToString(), _postProcessing.Object);
+        services.AddKeyedSingleton(SmoothingPolicy.Cli, _postProcessing.Object);
         // Getrenntes Mock unter dem Passthrough-Schlüssel, damit sichtbar wird, welcher der
         // beiden Wege tatsächlich gegangen wurde.
         services.AddKeyedSingleton(SmoothingPolicy.Passthrough, _passthrough.Object);
@@ -39,6 +41,7 @@ public class DictationOrchestratorTests
             provider,
             _settings.Object,
             _secrets.Object,
+            _cli.Object,
             _transcription.Object,
             _recording.Object,
             _textInsertion.Object,

@@ -30,6 +30,7 @@ public class SettingsViewModel : INotifyPropertyChanged
 {
     private readonly ISettingsService _settingsService;
     private readonly ISecretService _secretService;
+    private readonly ICliRunner _cliRunner;
     private readonly IWhisperModelDownloadService _downloadService;
 
     // Baseline für Dirty-Tracking
@@ -39,6 +40,11 @@ public class SettingsViewModel : INotifyPropertyChanged
     private readonly string _baseOpenAiChatMaxTokens;
     private readonly string _baseClaudeModel;
     private readonly string _baseClaudeMaxTokens;
+    private readonly bool _baseClaudeUseCli;
+    private readonly bool _baseOpenAiUseCli;
+    private readonly string _baseCodexCliModel;
+    private readonly string _baseClaudeCliModel;
+    private readonly string _baseGrokCliModel;
     private readonly string _baseWhisperModel;
     private readonly bool _baseTextSmoothing;
     private readonly bool _baseWhisperPreload;
@@ -61,6 +67,11 @@ public class SettingsViewModel : INotifyPropertyChanged
     // Beide Token-Grenzen bewusst als string: eine ungültige Eingabe ließe das ViewModel
     // sonst stumm auf dem alten Wert stehen, ohne dass der Nutzer etwas davon merkt.
     private string _claudeMaxTokens;
+    private bool _claudeUseCli;
+    private bool _openAiUseCli;
+    private string _codexCliModel;
+    private string _claudeCliModel;
+    private string _grokCliModel;
     private string _openAiChatMaxTokens;
     private string _whisperModel;
     private bool _textSmoothing;
@@ -83,11 +94,15 @@ public class SettingsViewModel : INotifyPropertyChanged
     public SettingsViewModel(
         ISettingsService settingsService,
         ISecretService secretService,
+        ICliRunner cliRunner,
         IWhisperModelDownloadService downloadService,
         IParakeetModelDownloadService parakeetDownloadService)
     {
         _settingsService = settingsService;
         _secretService = secretService;
+        _cliRunner = cliRunner;
+        // Beim Öffnen neu suchen: eine eben installierte CLI soll sofort als gefunden gelten.
+        _cliRunner.Refresh();
         _downloadService = downloadService;
         _parakeetDownloadService = parakeetDownloadService;
 
@@ -105,6 +120,11 @@ public class SettingsViewModel : INotifyPropertyChanged
         _openAiChatMaxTokens = s.OpenAiChatMaxTokens.ToString(CultureInfo.InvariantCulture);
         _claudeModel = s.ClaudeModel;
         _claudeMaxTokens = s.ClaudeMaxTokens.ToString(CultureInfo.InvariantCulture);
+        _claudeUseCli = s.ClaudeUseCli;
+        _openAiUseCli = s.OpenAiUseCli;
+        _codexCliModel = s.CodexCliModel;
+        _claudeCliModel = s.ClaudeCliModel;
+        _grokCliModel = s.GrokCliModel;
         _whisperModel = s.WhisperModel;
         _whisperPreload = s.WhisperPreload;
         _whisperUseGpu = s.WhisperUseGpu;
@@ -123,6 +143,11 @@ public class SettingsViewModel : INotifyPropertyChanged
         _baseOpenAiChatMaxTokens = _openAiChatMaxTokens;
         _baseClaudeModel = _claudeModel;
         _baseClaudeMaxTokens = _claudeMaxTokens;
+        _baseClaudeUseCli = _claudeUseCli;
+        _baseOpenAiUseCli = _openAiUseCli;
+        _baseCodexCliModel = _codexCliModel;
+        _baseClaudeCliModel = _claudeCliModel;
+        _baseGrokCliModel = _grokCliModel;
         _baseWhisperModel = _whisperModel;
         _baseTextSmoothing = _textSmoothing;
         _baseWhisperPreload = _whisperPreload;
@@ -160,6 +185,11 @@ public class SettingsViewModel : INotifyPropertyChanged
         _openAiChatMaxTokens != _baseOpenAiChatMaxTokens ||
         _claudeModel != _baseClaudeModel ||
         _claudeMaxTokens != _baseClaudeMaxTokens ||
+        _claudeUseCli != _baseClaudeUseCli ||
+        _openAiUseCli != _baseOpenAiUseCli ||
+        _codexCliModel != _baseCodexCliModel ||
+        _claudeCliModel != _baseClaudeCliModel ||
+        _grokCliModel != _baseGrokCliModel ||
         _whisperModel != _baseWhisperModel ||
         _textSmoothing != _baseTextSmoothing ||
         _whisperPreload != _baseWhisperPreload ||
@@ -184,6 +214,7 @@ public class SettingsViewModel : INotifyPropertyChanged
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsOpenAiService));
             OnPropertyChanged(nameof(IsClaudeService));
+            OnPropertyChanged(nameof(IsGrokService));
             NotifyKeyDependentState();
             OnPropertyChanged(nameof(IsDirty));
         }
@@ -201,6 +232,86 @@ public class SettingsViewModel : INotifyPropertyChanged
         set { if (value) AiService = AiService.Claude; }
     }
 
+    public bool IsGrokService
+    {
+        get => _aiService == AiService.Grok;
+        set { if (value) AiService = AiService.Grok; }
+    }
+
+    // ── Zugang: API-Schlüssel oder lokal angemeldete CLI ─────────────────
+
+    /// <summary>Einstellungen mit dem ungespeicherten Dialogstand — die Policy soll das sehen,
+    /// was der Nutzer gerade gewählt hat.</summary>
+    private AppSettings DialogSettings() =>
+        _settingsService.Settings with
+        {
+            AiService = _aiService, ClaudeUseCli = _claudeUseCli, OpenAiUseCli = _openAiUseCli
+        };
+
+    public bool UsesCli => SmoothingPolicy.UsesCli(DialogSettings());
+
+    /// <summary>Grok gibt es nur per CLI — dort ist nichts zu wählen.</summary>
+    public bool IsAccessChoiceEnabled => _aiService != AiService.Grok;
+
+    public bool IsKeyAccess
+    {
+        get => !UsesCli;
+        set { if (value) SetUseCli(false); }
+    }
+
+    public bool IsCliAccess
+    {
+        get => UsesCli;
+        set { if (value) SetUseCli(true); }
+    }
+
+    private void SetUseCli(bool value)
+    {
+        if (_aiService == AiService.Claude && _claudeUseCli != value)
+            _claudeUseCli = value;
+        else if (_aiService == AiService.OpenAi && _openAiUseCli != value)
+            _openAiUseCli = value;
+        else
+            return;
+        NotifyKeyDependentState();
+        OnPropertyChanged(nameof(IsDirty));
+    }
+
+    public string CliModel
+    {
+        get => _aiService switch
+        {
+            AiService.Grok => _grokCliModel,
+            AiService.OpenAi => _codexCliModel,
+            _ => _claudeCliModel
+        };
+        set
+        {
+            if (_aiService == AiService.Grok) _grokCliModel = value;
+            else if (_aiService == AiService.OpenAi) _codexCliModel = value;
+            else _claudeCliModel = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsDirty));
+        }
+    }
+
+    public bool ShowsOpenAiApiFields => IsOpenAiService && !UsesCli;
+    public bool ShowsClaudeApiFields => IsClaudeService && !UsesCli;
+    public bool ShowsApiKeyFields => !UsesCli;
+
+    public string CliStatus
+    {
+        get
+        {
+            if (!UsesCli)
+                return "";
+            var command = CliCommands.For(_aiService);
+            return _cliRunner.Find(command.Program) is not null
+                ? Strings.Format(nameof(Strings.Settings_CliFound), command.Program)
+                : Strings.Format(nameof(Strings.Settings_CliMissing), command.Program, command.InstallHint);
+        }
+    }
+
     public bool TextSmoothing
     {
         get => _textSmoothing;
@@ -214,13 +325,14 @@ public class SettingsViewModel : INotifyPropertyChanged
     }
 
     /// <summary>Hat der gewählte Dienst einen hinterlegten Schlüssel?</summary>
-    public bool SmoothingAvailable => _secretService.HasKeyFor(_aiService);
+    public bool SmoothingAvailable =>
+        SmoothingPolicy.AccessAvailable(DialogSettings(), _secretService, _cliRunner);
 
     /// <summary>Ohne Schlüssel gibt es nichts zu glätten — der Schalter wird dann gesperrt.</summary>
     public bool IsTextSmoothingEnabled => SmoothingAvailable;
 
     /// <summary>Hinweis einblenden, solange die Glättung mangels Schlüssel nicht greifen kann.</summary>
-    public bool ShowsMissingKeyNote => !SmoothingAvailable;
+    public bool ShowsMissingKeyNote => !UsesCli && !SmoothingAvailable;
 
     public string ApiKeyStatus =>
         SmoothingAvailable ? Strings.Settings_KeyStored : Strings.Settings_KeyNotStored;
@@ -239,6 +351,15 @@ public class SettingsViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ShowsMissingKeyNote));
         OnPropertyChanged(nameof(ApiKeyStatus));
         OnPropertyChanged(nameof(IsApiKeyStored));
+        OnPropertyChanged(nameof(UsesCli));
+        OnPropertyChanged(nameof(IsAccessChoiceEnabled));
+        OnPropertyChanged(nameof(IsKeyAccess));
+        OnPropertyChanged(nameof(IsCliAccess));
+        OnPropertyChanged(nameof(CliModel));
+        OnPropertyChanged(nameof(CliStatus));
+        OnPropertyChanged(nameof(ShowsOpenAiApiFields));
+        OnPropertyChanged(nameof(ShowsClaudeApiFields));
+        OnPropertyChanged(nameof(ShowsApiKeyFields));
     }
 
     // ── Diktat-Optionen ──────────────────────────────────────────────────
@@ -427,6 +548,11 @@ public class SettingsViewModel : INotifyPropertyChanged
             OpenAiChatMaxTokens = ParseTokens(_openAiChatMaxTokens, current.OpenAiChatMaxTokens),
             ClaudeModel = _claudeModel,
             ClaudeMaxTokens = ParseTokens(_claudeMaxTokens, current.ClaudeMaxTokens),
+            ClaudeUseCli = _claudeUseCli,
+            OpenAiUseCli = _openAiUseCli,
+            CodexCliModel = _codexCliModel.Trim(),
+            ClaudeCliModel = _claudeCliModel.Trim(),
+            GrokCliModel = _grokCliModel.Trim(),
             WhisperModel = _whisperModel,
             WhisperPreload = _whisperPreload,
             WhisperUseGpu = _whisperUseGpu,
@@ -504,12 +630,12 @@ public class SettingsViewModel : INotifyPropertyChanged
     /// </summary>
     private void SaveApiKey(string apiKey)
     {
-        if (string.IsNullOrWhiteSpace(apiKey))
+        if (string.IsNullOrWhiteSpace(apiKey) || UsesCli)
             return;
 
         if (_aiService == AiService.Claude)
             _secretService.SaveApiKey(apiKey);
-        else
+        else if (_aiService == AiService.OpenAi)
             _secretService.SaveOpenAiApiKey(apiKey);
 
         NotifyKeyDependentState();

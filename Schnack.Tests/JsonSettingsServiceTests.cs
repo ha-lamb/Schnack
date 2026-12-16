@@ -42,6 +42,24 @@ public class JsonSettingsServiceTests : IDisposable
         Assert.True(service.CreatedDefaultSettingsOnLastLoad);
     }
 
+    // Rein additive CLI-Felder: eine Schema-4-Datei ohne sie lädt mit den Defaults, "grok" lädt.
+    [Fact]
+    public async Task LoadAsync_Schema4WithGrok_KeepsServiceAndDefaultsCliFields()
+    {
+        var path = Path.Combine(_tempDir, "settings.json");
+        await File.WriteAllTextAsync(path, """{"settingsSchema":4,"aiService":"grok","textSmoothing":true}""");
+
+        var service = new TestableJsonSettingsService(
+            Mock.Of<ILogger<JsonSettingsService>>(), _tempDir);
+        await service.LoadAsync();
+
+        Assert.Equal(AiService.Grok, service.Settings.AiService);
+        Assert.True(service.Settings.TextSmoothing);
+        Assert.False(service.Settings.ClaudeUseCli);
+        Assert.Equal("claude-haiku-4-5", service.Settings.ClaudeCliModel);
+        Assert.Equal("grok-4.6", service.Settings.GrokCliModel);
+    }
+
     [Fact]
     public async Task LoadAsync_LegacyJsonWithoutSchema_MigratesSchema()
     {

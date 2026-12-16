@@ -4,6 +4,7 @@
 
 **Stand:** 22. August 2026
 **In Arbeit (13.12.2026):** Parakeet Ultra als zweite Erkennung, Plan `docs/superpowers/plans/2026-12-13-parakeet-ultra.md`, Branch `feature/parakeet-ultra` (v1.8.0, Handtest vor dem Merge von `main` bestanden, Pull Request offen).
+**In Arbeit (14.12.2026):** Abo-Zugang über lokale CLIs und Grok als dritter Dienst, Spec `docs/specs/2026-12-13-abo-zugang-cli.md`. Codex-, Claude- und Grok-CLI gebaut und mit echten Läufen geprüft (Codex 3,5 s, Claude 1,8 s, Grok 8–13 s), 259 Tests grün, Handtest im Diktat offen. **Offen:** xAI-API erst mit Testschlüssel.
 **Version:** siehe `<Version>` in `Schnack/Schnack.csproj`
 **Repo:** `ha-lamb/Schnack` (**public** seit 19.08.2026, MIT), `main` synchron
 **Build/Tests:** grün (167 Tests), keine Warnungen

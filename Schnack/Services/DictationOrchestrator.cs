@@ -13,6 +13,7 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
     private readonly IServiceProvider _serviceProvider;
     private readonly ISettingsService _settingsService;
     private readonly ISecretService _secretService;
+    private readonly ICliRunner _cliRunner;
     private readonly ITranscriptionService _transcriptionService;
     private readonly IRecordingService _recordingService;
     private readonly ITextInsertionService _textInsertionService;
@@ -42,6 +43,7 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
         IServiceProvider serviceProvider,
         ISettingsService settingsService,
         ISecretService secretService,
+        ICliRunner cliRunner,
         ITranscriptionService transcriptionService,
         IRecordingService recordingService,
         ITextInsertionService textInsertionService,
@@ -53,6 +55,7 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
         _serviceProvider = serviceProvider;
         _settingsService = settingsService;
         _secretService = secretService;
+        _cliRunner = cliRunner;
         _transcriptionService = transcriptionService;
         _recordingService = recordingService;
         _textInsertionService = textInsertionService;
@@ -108,7 +111,8 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
     private void StartLivePreview()
     {
         var settings = _settingsService.Settings;
-        var smoothing = SmoothingPolicy.IsActive(settings, _secretService.HasKeyFor(settings.AiService));
+        var smoothing = SmoothingPolicy.IsActive(settings,
+            SmoothingPolicy.AccessAvailable(settings, _secretService, _cliRunner));
         if (!LivePreviewPolicy.IsActive(settings, smoothing))
             return;
 
@@ -178,13 +182,13 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
             // Ohne Glättung liefert SmoothingPolicy den Passthrough-Schlüssel; die Auflösung
             // bleibt dadurch einheitlich, ohne Sonderpfad in der State-Machine.
             var settings = _settingsService.Settings;
-            var keyAvailable = _secretService.HasKeyFor(settings.AiService);
+            var keyAvailable = SmoothingPolicy.AccessAvailable(settings, _secretService, _cliRunner);
             var smoothing = SmoothingPolicy.IsActive(settings, keyAvailable);
             var postProcessingService = _serviceProvider.GetRequiredKeyedService<IPostProcessingService>(
                 SmoothingPolicy.PostProcessingKey(settings, keyAvailable));
 
             if (settings.TextSmoothing && !keyAvailable)
-                ReportMissingKeyOnce(settings.AiService);
+                ReportMissingKeyOnce(settings);
 
             if (livePreviewShown && smoothing)
                 _livePreview.SetSmoothing();
@@ -299,14 +303,20 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
     }
 
     /// <summary>Einmal pro Sitzung darauf hinweisen, dass ohne Schlüssel nicht geglättet wird.</summary>
-    private void ReportMissingKeyOnce(AiService service)
+    private void ReportMissingKeyOnce(AppSettings settings)
     {
         if (_missingKeyReported)
             return;
         _missingKeyReported = true;
 
-        _logger.LogWarning("Smoothing requested but no key for {Service}; inserting raw text", service);
-        _trayService.ShowBalloonTip(Strings.Balloon_AppTitle, Strings.Balloon_NoSmoothingWithoutKey);
+        var usesCli = SmoothingPolicy.UsesCli(settings);
+        _logger.LogWarning("Smoothing requested but no access for {Service} (CLI: {UsesCli}); inserting raw text",
+            settings.AiService, usesCli);
+        // Gefundene CLI neu suchen lassen: vielleicht wurde sie inzwischen installiert.
+        if (usesCli)
+            _cliRunner.Refresh();
+        _trayService.ShowBalloonTip(Strings.Balloon_AppTitle,
+            usesCli ? Strings.Balloon_NoSmoothingWithoutCli : Strings.Balloon_NoSmoothingWithoutKey);
     }
 
     private static (string Title, string Message) DescribeError(Exception ex) => ex switch
@@ -322,6 +332,8 @@ public sealed class DictationOrchestrator : IDictationOrchestrator
             SchnackError.ApiKeyInvalid => (Strings.Error_ApiKeyInvalidTitle, Strings.Error_ApiKeyInvalid),
             SchnackError.RateLimit => (Strings.Error_RateLimitTitle, Strings.Error_RateLimit),
             SchnackError.EmptyApiResponse => (Strings.Error_GenericTitle, Strings.Error_EmptyResponse),
+            SchnackError.CliTimeout => (Strings.Error_CliTimeoutTitle, Strings.Error_CliTimeout),
+            SchnackError.CliFailed => (Strings.Error_CliFailedTitle, Strings.Error_CliFailed),
             _ => (Strings.Error_GenericTitle, Strings.Error_Generic)
         },
         // Ohne StatusCode kam keine Antwort an; TaskCanceledException ist hier ein Timeout.
